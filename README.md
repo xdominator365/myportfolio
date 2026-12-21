@@ -1,41 +1,28 @@
-# harshit.dev — Portfolio
+# Harshit Yadav, 365 steps down
 
-Personal portfolio of **Harshit Yadav**, Software Engineer @ Accenture · AWS Certified Developer.
+A personal site built as a Delhi stepwell. Each of its 365 steps is one real day of the
+365 Days Consistency Challenge (13 Nov 2023 to 10 Jan 2025): six steps for Monday to Saturday,
+then a corner landing for the Sunday rest.
 
-**Live:** https://xdominator365.github.io/myportfolio/
+## Where things live
 
-## Highlights
+| To change | Edit |
+|---|---|
+| The letter, chapters, daily routine, films, new posts, "stuck on something" lines | `src/well/life.js` |
+| The 365 days (number, date, YouTube id, line) | `src/well/days.json` |
+| Jobs, projects, certificates, contact details, ntfy topics | `src/data/content.js` |
+| Colours, type and spacing | `src/well/tokens.css` |
+| Shape of the well | `src/well/geometry.js` |
+| Light, stone, water, camera | `src/well/scene.js` |
 
-- Hand-rolled motion system — no UI or animation libraries (React + Canvas + CSS only, ~60 KB gzipped JS)
-- Interactive particle constellation over drifting aurora gradients
-- Terminal boot-sequence preloader with split-curtain reveal
-- Glyph-scramble name reveal, typewriter roles, live-typing code editor
-- Custom cursor with contextual labels, magnetic buttons, 3D tilt cards, cursor spotlights
-- Live simulated candlestick chart (MyDhira) and animated serverless architecture diagram (Claim Getter)
-- `⌘K` / `Ctrl+K` command palette with keyboard navigation
-- Scroll-drawn career timeline, animated counters, holographic AWS certification card
-- Respects `prefers-reduced-motion`; responsive down to 320px
+The light follows the real position of the sun over Delhi (`src/well/sun.js`).
+The previous design is still in `src/components`, `src/hooks` and `src/styles.css`, unused.
 
 ## Develop
 
 ```bash
 npm install
-npm run dev       # local dev server
-npm run build     # production build → dist/
-npm run deploy    # manual build + publish to gh-pages (optional)
+npm run dev
 ```
 
-Pushing to `main` deploys automatically via `.github/workflows/deploy.yml`,
-which builds the site and publishes `dist/` to the `gh-pages` branch.
-
-## Structure
-
-```
-src/
-  data/content.js      # all site content (mirrors Harshit_Resume.pdf)
-  hooks/index.js       # reveal, tilt, magnetic, scramble, typewriter, count-up…
-  components/          # Background, Cursor, Preloader, Nav, Hero, Sections, …
-  styles.css           # design tokens + every animation
-```
-
-To update content, edit `src/data/content.js` and replace `src/data/Harshit_Resume.pdf`.
+Pushing to `main` deploys through `.github/workflows/deploy.yml`.

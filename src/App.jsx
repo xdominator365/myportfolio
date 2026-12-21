@@ -1,65 +1,80 @@
-import { useCallback, useEffect, useState } from "react";
-import Background from "./components/Background";
-import Cursor from "./components/Cursor";
-import Preloader from "./components/Preloader";
-import Nav from "./components/Nav";
-import Hero from "./components/Hero";
-import CommandPalette from "./components/CommandPalette";
-import { About, Contact, Credentials, Experience, Footer, Marquee, Projects, Skills } from "./components/Sections";
-import { Life, Vision } from "./components/Persona";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Well from "./well/Well";
+import { Built, Contact, Films, Letter, Lines, OneDay, Record, Self, Work } from "./well/Sections";
+import { letter } from "./well/life";
 import { trackVisit } from "./lib/notify";
 
-export default function App() {
-  const [ready, setReady] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [toastMsg, setToastMsg] = useState(null);
+const links = [
+  ["#day", "A day"],
+  ["#films", "Films"],
+  ["#dominator", "The Dominator"],
+  ["#work", "Work"],
+  ["#lines", "Lines"],
+  ["#record", "Record"],
+  ...(letter.length ? [["#letter", "Letter"]] : []),
+  ["#contact", "Contact"],
+];
 
-  const onLoaded = useCallback(() => setReady(true), []);
-  const toast = useCallback((msg) => {
-    setToastMsg(msg);
-    clearTimeout(toast.t);
-    toast.t = setTimeout(() => setToastMsg(null), 2400);
-  }, []);
+function Nav({ over }) {
+  const menu = useRef(null);
+  return (
+    <header className={`nav ${over ? "is-over" : ""}`}>
+      <a className="wordmark" href="#well">Harshit Yadav</a>
+      <nav aria-label="Sections">
+        {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+      </nav>
+      <details ref={menu} onClick={(e) => e.target.closest("a") && (menu.current.open = false)}>
+        <summary>Sections</summary>
+        <div>{links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}</div>
+      </details>
+    </header>
+  );
+}
+
+export default function App() {
+  const [film, setFilm] = useState(null);
+  const [over, setOver] = useState(true);
+  const dialog = useRef(null);
+  const openFilm = useCallback((f) => setFilm(f), []);
 
   useEffect(() => {
     trackVisit();
   }, []);
-
   useEffect(() => {
-    // A little something for the devs who open DevTools.
-    console.log(
-      "%c HY %c Hey, fellow developer 👋  Built by hand with React + Canvas. Press ⌘K / Ctrl+K on the page.",
-      "background:linear-gradient(90deg,#8b5cf6,#ec4899,#22d3ee);color:#fff;font-weight:800;padding:4px 8px;border-radius:6px",
-      "color:#a78bfa;font-weight:600"
-    );
-    console.log("%cSource → https://github.com/xdominator365/myportfolio", "color:#22d3ee");
-  }, []);
+    if (film) dialog.current.showModal();
+  }, [film]);
 
   return (
     <>
-      <Preloader onDone={onLoaded} />
-      <Background />
-      <Cursor />
-      <Nav onOpenPalette={() => setPaletteOpen(true)} />
-      <CommandPalette open={paletteOpen} setOpen={setPaletteOpen} toast={toast} />
-
+      <Nav over={over} />
       <main>
-        <Hero ready={ready} />
-        <Marquee />
-        <About />
-        <Experience />
-        <Projects />
-        <Vision />
-        <Skills />
-        <Credentials />
-        <Life />
-        <Contact toast={toast} />
+        <Well onFilm={openFilm} onVisible={setOver} />
+        <OneDay />
+        <Films onFilm={openFilm} />
+        <Self />
+        <Work />
+        <Built />
+        <Lines onFilm={openFilm} />
+        <Record />
+        <Letter />
       </main>
-      <Footer />
-
-      <div className={`toast ${toastMsg ? "is-shown" : ""}`} role="status" aria-live="polite">
-        <span className="pulse-dot" /> {toastMsg}
-      </div>
+      <Contact />
+      <dialog ref={dialog} className="film" aria-label={film?.label} onClose={() => setFilm(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
+        {film && (
+          <>
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${film.video}?autoplay=1&rel=0&playsinline=1`}
+              title={film.label}
+              allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+              referrerPolicy="strict-origin-when-cross-origin"
+            />
+            <div>
+              <a href={`https://www.youtube.com/shorts/${film.video}`} target="_blank" rel="noreferrer">Open on YouTube</a>
+              <button type="button" className="btn-quiet" onClick={() => dialog.current.close()}>Close</button>
+            </div>
+          </>
+        )}
+      </dialog>
     </>
   );
 }
