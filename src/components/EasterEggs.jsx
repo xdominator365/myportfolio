@@ -64,6 +64,10 @@ function useSecretKeys(onEgg) {
       const k = e.key.toLowerCase();
 
       keys = [...keys, k].slice(-KONAMI.length);
+      // Once the code is clearly under way (↑ ↑ ↓ …), stop its arrows scrolling the page.
+      // The first two ↑ still scroll, so ordinary arrow-key reading is untouched.
+      const progress = KONAMI.findLastIndex((_, n) => keys.slice(-(n + 1)).join() === KONAMI.slice(0, n + 1).join()) + 1;
+      if (progress >= 3 && k.startsWith("arrow")) e.preventDefault();
       if (keys.join() === KONAMI.join()) {
         keys = [];
         return onEgg("konami");
