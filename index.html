@@ -8,6 +8,21 @@
     <meta name="theme-color" content="#07060f" />
     <meta name="color-scheme" content="dark" />
     <meta name="darkreader-lock" />
+    <script>
+      // Theme before first paint: dark unless the visitor chose light. No flash.
+      // The Dominator's version (?v=dominator) has its own dark look and no toggle.
+      (function () {
+        if (/[?&]v=dominator(&|$)/.test(location.search)) return;
+        try {
+          var t = localStorage.getItem("hy-theme") === "light" ? "light" : "dark";
+          document.documentElement.dataset.theme = t;
+          if (t === "light") {
+            document.querySelector('meta[name="theme-color"]').content = "#f5f3fa";
+            document.querySelector('meta[name="color-scheme"]').content = "light";
+          }
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Open Graph / LinkedIn / WhatsApp -->
     <meta property="og:type" content="website" />
@@ -30,7 +45,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/myportfolio/assets/index-DKR0VGDG.js"></script>
+    <script type="module" crossorigin src="/myportfolio/assets/index-BcLvc9gf.js"></script>
   </head>
   <body>
     <noscript>Harshit Yadav — Software Engineer. Enable JavaScript to view this portfolio.</noscript>
