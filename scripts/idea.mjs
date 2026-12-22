@@ -43,7 +43,9 @@ const flag = (name) => {
 };
 
 const now = new Date();
-const today = now.toISOString().slice(0, 10);
+// The local date (IST for Harshit), so an update after midnight lands on the right day.
+const pad = (n) => String(n).padStart(2, "0");
+const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 const before = idea.progress;
 idea.progress = progress;
 idea.stage = flag("stage") ?? idea.stage;

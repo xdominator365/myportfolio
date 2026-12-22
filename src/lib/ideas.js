@@ -11,7 +11,19 @@ import bundled from "../../public/progress.json";
 
 const URL_ = `${import.meta.env.BASE_URL}progress.json`;
 
-const valid = (d) => d && Array.isArray(d.ideas) && d.ideas.every((i) => i.name && Number.isFinite(i.progress));
+// Every field a row renders must have the right type, or one hand-edited typo in
+// progress.json would crash the whole page instead of falling back to the bundled data.
+const valid = (d) =>
+  d &&
+  Array.isArray(d.ideas) &&
+  d.ideas.every(
+    (i) =>
+      i &&
+      typeof i.name === "string" &&
+      typeof i.stage === "string" &&
+      Number.isFinite(i.progress) &&
+      (i.history === undefined || Array.isArray(i.history))
+  );
 
 export function useLiveIdeas() {
   const [state, setState] = useState({ data: bundled, source: "bundled", syncedAt: null });
