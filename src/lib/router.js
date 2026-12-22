@@ -19,7 +19,6 @@ const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matc
 
 let navigating = false;
 let syncEnabled = false;
-let idleTimer = 0;
 const labels = new Map();
 
 const urlFor = (id) => (id === HOME ? location.pathname + location.search : `#${id}`);
@@ -36,7 +35,10 @@ function arrive(el) {
 }
 
 /** Resolve once scrolling has been idle for a beat (smooth-scroll finished). */
+// Each call has its own timer. A shared one let a second caller (deep link + sync)
+// cancel the first, so `navigating` stayed true until the visitor scrolled.
 function whenScrollSettles(cb) {
+  let idleTimer = 0;
   const settle = () => {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
