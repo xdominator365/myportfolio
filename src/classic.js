@@ -1,6 +1,4 @@
-// The original site, exactly as on main, plus the way into the Dominator's version.
+// The original site, exactly as on main.
 import "./styles.css";
-import "./version-switch.css";
 
 export { default } from "./App";
-export { default as Switch } from "./VersionSwitch";
