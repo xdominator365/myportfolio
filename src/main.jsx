@@ -10,4 +10,15 @@ const dominator = new URLSearchParams(location.search).get("v") === "dominator";
       <App />
     </React.StrictMode>
   );
+}).catch((err) => {
+  // Usually a tab left open across a new deploy, asking for a file that no longer exists.
+  // Reload once to pick up the new files; if that also fails, say so instead of a blank page.
+  console.error(err);
+  if (!sessionStorage.getItem("reloaded")) {
+    sessionStorage.setItem("reloaded", "1");
+    location.reload();
+  } else {
+    sessionStorage.removeItem("reloaded");
+    document.getElementById("root").textContent = "This page could not load. Please refresh it.";
+  }
 });

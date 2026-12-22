@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState } from "react";
+import poster from "./robot-poster.webp";
 import { SplineScene } from "./SplineScene";
 import "./version-card.css";
 
@@ -27,6 +28,19 @@ const sides = {
     href: base,
   },
 };
+
+// If the 3D scene fails (no WebGL, a chunk or the scene file missing), show the still
+// instead. Without this, one decorative card could take the whole page down.
+class SceneBoundary extends Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch(err) { console.warn("The 3D card could not load. Showing a still image.", err); }
+  render() { return this.state.failed ? this.props.fallback : this.props.children; }
+}
+
+// Save-data and reduced-motion visitors get the still and skip the ~2 MB download.
+const still = () =>
+  navigator.connection?.saveData === true || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export default function VersionCard({ to }) {
   const side = sides[to];
@@ -60,7 +74,16 @@ export default function VersionCard({ to }) {
           <p>{side.text}</p>
           <a className={`vcard-action ${side.button}`} href={side.href}>{side.action}</a>
         </div>
-        <div className="vcard-scene">{near && <SplineScene scene={SCENE} className="vcard-canvas" />}</div>
+        <div className="vcard-scene">
+          {near && (() => {
+            const image = <img className="vcard-poster" src={poster} alt="" />;
+            return still() ? image : (
+              <SceneBoundary fallback={image}>
+                <SplineScene scene={SCENE} className="vcard-canvas" />
+              </SceneBoundary>
+            );
+          })()}
+        </div>
       </div>
     </section>
   );

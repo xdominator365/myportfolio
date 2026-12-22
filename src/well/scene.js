@@ -349,6 +349,16 @@ export function createWell(canvas, { onPick } = {}) {
     },
     dispose() {
       canvas.removeEventListener("click", click);
+      // Free every geometry, material and texture in the scene, not only the large ones.
+      const freed = new Set();
+      const free = (x) => x && !freed.has(x) && (freed.add(x), x.dispose());
+      scene.traverse((o) => {
+        free(o.geometry);
+        for (const m of [].concat(o.material || [])) {
+          for (const v of Object.values(m)) if (v?.isTexture) free(v);
+          free(m);
+        }
+      });
       water.dispose();
       box.dispose();
       renderer.dispose();
