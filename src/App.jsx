@@ -46,7 +46,6 @@ export default function App() {
 
       <main>
         <Hero ready={ready} />
-        <VersionCard to="dominator" />
         <Marquee />
         <About />
         <Experience />
@@ -55,6 +54,7 @@ export default function App() {
         <Skills />
         <Credentials />
         <Life />
+        <VersionCard to="dominator" />
         <Contact toast={toast} />
       </main>
       <Footer />

@@ -61,10 +61,10 @@ export default function App() {
         <Films onFilm={openFilm} />
         <Self />
         <Work />
+        <VersionCard to="original" />
         <Built />
         <Lines onFilm={openFilm} />
         <Record />
-        <VersionCard to="original" />
         <Letter />
       </main>
       <Contact />
