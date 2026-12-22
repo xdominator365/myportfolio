@@ -3,6 +3,7 @@ import Well from "./Well";
 import { Built, Contact, Films, Letter, Lines, OneDay, Record, Self, Work } from "./Sections";
 import { letter } from "./life";
 import { trackVisit } from "../lib/notify";
+import VersionCard from "../version-card/VersionCard";
 
 // The original site lives at the bare address; this version is ?v=dominator.
 const original = import.meta.env.BASE_URL;
@@ -63,6 +64,7 @@ export default function App() {
         <Built />
         <Lines onFilm={openFilm} />
         <Record />
+        <VersionCard to="original" />
         <Letter />
       </main>
       <Contact />

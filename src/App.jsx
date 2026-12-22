@@ -4,6 +4,7 @@ import Cursor from "./components/Cursor";
 import Preloader from "./components/Preloader";
 import Nav from "./components/Nav";
 import Hero from "./components/Hero";
+import VersionCard from "./version-card/VersionCard";
 import CommandPalette from "./components/CommandPalette";
 import { About, Contact, Credentials, Experience, Footer, Marquee, Projects, Skills } from "./components/Sections";
 import { Life, Vision } from "./components/Persona";
@@ -45,6 +46,7 @@ export default function App() {
 
       <main>
         <Hero ready={ready} />
+        <VersionCard to="dominator" />
         <Marquee />
         <About />
         <Experience />
