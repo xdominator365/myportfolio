@@ -50,11 +50,11 @@ function analyse(days) {
   return { cells, cols, total, active, longest, current, best, max: best.count || 1, months };
 }
 
-function Grid({ a, visible, onHover }) {
+function Grid({ a, unit, visible, onHover }) {
   const w = a.cols * STEP + 28;
   const h = 7 * STEP + 18;
   return (
-    <svg className="cg-grid" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${a.total} contributions in the last year`}>
+    <svg className="cg-grid" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`${a.total} ${unit}s in the last year`}>
       {a.months.map((m) => (
         <text key={`${m.col}${m.label}`} x={28 + m.col * STEP} y={9} className="cg-axis">{m.label}</text>
       ))}
@@ -80,7 +80,7 @@ function Grid({ a, visible, onHover }) {
 }
 
 /** Oblique-projected towers: the same year, as a skyline. Heights ∝ √count. */
-function Skyline({ a, onHover }) {
+function Skyline({ a, unit, onHover }) {
   const s = 12;
   const dx = -0.42 * s;
   const dy = 0.5 * s;
@@ -97,7 +97,7 @@ function Skyline({ a, onHover }) {
   const width = ox + a.cols * s + 6;
   const height = oy + 7 * dy + 10;
   return (
-    <svg className="cg-sky" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Skyline of ${a.total} contributions in the last year`}>
+    <svg className="cg-sky" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Skyline of ${a.total} ${unit}s in the last year`}>
       {order.map((c) => {
         const x = ox + c.col * s + c.row * dx;
         const y = oy + c.row * dy;
@@ -128,8 +128,16 @@ function Skyline({ a, onHover }) {
   );
 }
 
+// Each source the graph can show: GitHub contributions, and LeetCode submissions when fetched.
+const SOURCES = [
+  { id: "github", label: "GitHub", days: DATA?.days, unit: "contribution", site: `github.com/${DATA?.login}` },
+  { id: "leetcode", label: "LeetCode", days: DATA?.leetcode, unit: "submission", site: `leetcode.com/u/${DATA?.leetcodeLogin}` },
+].filter((s) => s.days?.length);
+
 export default function ContributionGraph() {
-  const a = useMemo(() => (DATA?.days?.length ? analyse(DATA.days) : null), []);
+  const [sourceId, setSourceId] = useState(SOURCES[0]?.id);
+  const source = SOURCES.find((s) => s.id === sourceId);
+  const a = useMemo(() => (source ? analyse(source.days) : null), [source]);
   const [ref, visible] = useReveal({ threshold: 0.25 });
   const [view, setView] = useState("grid");
   const [hover, setHover] = useState(null);
@@ -140,7 +148,7 @@ export default function ContributionGraph() {
   useEffect(() => {
     const el = stageRef.current;
     if (el) el.scrollLeft = el.scrollWidth;
-  }, [view]);
+  }, [view, sourceId]);
 
   if (!a) return null;
 
@@ -155,11 +163,30 @@ export default function ContributionGraph() {
     <div ref={ref} className={`cg ${visible ? "is-visible" : ""}`}>
       <div className="cg-head">
         <div>
-          <span className="card-kicker">⌁ Proof of work · github.com/{DATA.login}</span>
+          <span className="card-kicker">⌁ Proof of work · {source.site}</span>
           <strong className="cg-total">
-            <span className="grad-text">{total.toLocaleString("en-IN")}</span> contributions in the last year
+            <span className="grad-text">{total.toLocaleString("en-IN")}</span> {source.unit}s in the last year
           </strong>
         </div>
+        <div className="cg-toggles">
+        {SOURCES.length > 1 && (
+          <div className="cg-toggle" role="tablist" aria-label="Activity source">
+            {SOURCES.map((s) => (
+              <button
+                key={s.id}
+                role="tab"
+                aria-selected={sourceId === s.id}
+                className={sourceId === s.id ? "on" : ""}
+                onClick={() => {
+                  setSourceId(s.id);
+                  setHover(null);
+                }}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="cg-toggle" role="tablist" aria-label="Graph style">
           {[
             ["grid", "Grid"],
@@ -179,14 +206,15 @@ export default function ContributionGraph() {
             </button>
           ))}
         </div>
+        </div>
       </div>
 
       <div className="cg-stage" ref={stageRef}>
-        {view === "grid" ? <Grid a={a} visible={visible} onHover={setHover} /> : <Skyline a={a} onHover={setHover} />}
+        {view === "grid" ? <Grid a={a} unit={source.unit} visible={visible} onHover={setHover} /> : <Skyline a={a} unit={source.unit} onHover={setHover} />}
         <div className={`cg-tip ${hover ? "is-on" : ""}`} aria-hidden="true">
           {hover && (
             <>
-              <b>{hover.count || "No"} contribution{hover.count === 1 ? "" : "s"}</b> · {fmtDate(hover.date)}
+              <b>{hover.count || "No"} {source.unit}{hover.count === 1 ? "" : "s"}</b> · {fmtDate(hover.date)}
             </>
           )}
         </div>

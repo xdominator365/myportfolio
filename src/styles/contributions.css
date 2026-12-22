@@ -29,6 +29,11 @@
 .cg-total .grad-text {
   font-variant-numeric: tabular-nums;
 }
+.cg-toggles {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 .cg-toggle {
   display: flex;
   padding: 3px;
