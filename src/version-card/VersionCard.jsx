@@ -7,19 +7,21 @@ import "./version-card.css";
 const SCENE = "https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode";
 const base = import.meta.env.BASE_URL;
 
+// Every claim here is from the real record: 365 posted days, 13 Nov 2023 to 10 Jan 2025,
+// six days a week with Sunday off, alongside a full-time job as a software engineer.
 const sides = {
   dominator: {
-    title: "There is another version of me",
-    text: "This is the engineer. The Dominator's version is the 365 days I trained and posted without missing one, built as a Delhi stepwell you walk down.",
-    action: "Open the Dominator's version",
+    title: "365 days. Not one missed.",
+    text: "From November 2023 to January 2025 I trained six days a week and posted every session, alongside a full-time job as a software engineer. That same habit is what I bring to your project. The Dominator's version is the full record, all 365 days.",
+    action: "See the 365 days",
     host: "vcard-in-original",
     button: "btn btn-primary",
     href: `${base}?v=dominator`,
   },
   original: {
-    title: "There is another version of me",
-    text: "This is the Dominator. The original site is the engineer: my work, projects, skills and certificates.",
-    action: "Open the original site",
+    title: "The same habit, at work",
+    text: "I build software the way I trained: steady work, every day. The original site shows that side of me: my jobs, projects, skills and certificates.",
+    action: "See my work",
     host: "vcard-in-well",
     button: "btn",
     href: base,
