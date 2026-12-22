@@ -12,12 +12,16 @@ const sides = {
     title: "There is another version of me",
     text: "This is the engineer. The Dominator's version is the 365 days I trained and posted without missing one, built as a Delhi stepwell you walk down.",
     action: "Open the Dominator's version",
+    host: "vcard-in-original",
+    button: "btn btn-primary",
     href: `${base}?v=dominator`,
   },
   original: {
     title: "There is another version of me",
     text: "This is the Dominator. The original site is the engineer: my work, projects, skills and certificates.",
     action: "Open the original site",
+    host: "vcard-in-well",
+    button: "btn",
     href: base,
   },
 };
@@ -35,11 +39,11 @@ export default function VersionCard({ to }) {
   }, []);
 
   return (
-    <section ref={ref} className="vcard-wrap" aria-labelledby={`vcard-${to}`}>
+    <section ref={ref} className={`vcard-wrap ${side.host}`} aria-labelledby={`vcard-${to}`}>
       <div className="vcard">
         <svg className="vcard-spotlight" viewBox="0 0 3787 2842" fill="none" aria-hidden="true">
           <g filter="url(#vcard-blur)">
-            <ellipse cx="1924.71" cy="273.501" rx="1924.71" ry="273.501" transform="matrix(-0.822377 -0.568943 -0.568943 0.822377 3631.88 2291.09)" fill="white" fillOpacity="0.21" />
+            <ellipse cx="1924.71" cy="273.501" rx="1924.71" ry="273.501" transform="matrix(-0.822377 -0.568943 -0.568943 0.822377 3631.88 2291.09)" fill="var(--vcard-glow)" fillOpacity="0.21" />
           </g>
           <defs>
             <filter id="vcard-blur" x="0.86" y="0.84" width="3785.16" height="2840.26" filterUnits="userSpaceOnUse" colorInterpolationFilters="sRGB">
@@ -52,7 +56,7 @@ export default function VersionCard({ to }) {
         <div className="vcard-text">
           <h2 id={`vcard-${to}`}>{side.title}</h2>
           <p>{side.text}</p>
-          <a className="vcard-action" href={side.href}>{side.action}</a>
+          <a className={`vcard-action ${side.button}`} href={side.href}>{side.action}</a>
         </div>
         <div className="vcard-scene">{near && <SplineScene scene={SCENE} className="vcard-canvas" />}</div>
       </div>
