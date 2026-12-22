@@ -2,8 +2,9 @@
  * Light / dark theme.
  *
  * index.html sets data-theme on <html> before first paint (no flash). This
- * module owns everything after that: toggling, persistence, following the OS
- * while the visitor hasn't chosen, and the "sunrise" transition — a circle
+ * module owns everything after that: toggling, persistence, and the "sunrise"
+ * transition. The site always starts dark; light is only ever the visitor's
+ * own choice, never taken from the OS. The transition is a circle
  * that grows out of the toggle using the View Transitions API, with a plain
  * cross-fade fallback where that API doesn't exist.
  */
@@ -36,7 +37,9 @@ export function setTheme(theme, origin) {
   }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  if (!document.startViewTransition || reduced) {
+  if (reduced) return apply(theme); // switch instantly, no fade or circle
+
+  if (!document.startViewTransition) {
     root().classList.add("theme-fading");
     apply(theme);
     setTimeout(() => root().classList.remove("theme-fading"), 450);
@@ -53,14 +56,4 @@ export function setTheme(theme, origin) {
       { duration: 650, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
     );
   });
-}
-
-/** Follow the OS setting until the visitor makes an explicit choice. */
-export function followSystem() {
-  const mq = matchMedia("(prefers-color-scheme: light)");
-  const onChange = (e) => {
-    if (!stored()) apply(e.matches ? "light" : "dark");
-  };
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
 }

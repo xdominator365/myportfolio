@@ -9,11 +9,12 @@
     <meta name="color-scheme" content="dark" />
     <meta name="darkreader-lock" />
     <script>
-      // Theme before first paint: saved choice, else the OS preference. No flash.
+      // Theme before first paint: dark unless the visitor chose light. No flash.
+      // The Dominator's version (?v=dominator) has its own dark look and no toggle.
       (function () {
+        if (/[?&]v=dominator(&|$)/.test(location.search)) return;
         try {
-          var t = localStorage.getItem("hy-theme");
-          if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          var t = localStorage.getItem("hy-theme") === "light" ? "light" : "dark";
           document.documentElement.dataset.theme = t;
           if (t === "light") {
             document.querySelector('meta[name="theme-color"]').content = "#f5f3fa";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { currentTheme, followSystem, setTheme } from "../lib/theme";
+import { currentTheme, setTheme } from "../lib/theme";
 import "../styles/theme-light.css";
 
 /**
@@ -12,11 +12,7 @@ export default function ThemeToggle() {
   useEffect(() => {
     const onTheme = (e) => setLocal(e.detail);
     window.addEventListener("hy:theme", onTheme);
-    const stop = followSystem();
-    return () => {
-      window.removeEventListener("hy:theme", onTheme);
-      stop();
-    };
+    return () => window.removeEventListener("hy:theme", onTheme);
   }, []);
 
   const next = theme === "light" ? "dark" : "light";
