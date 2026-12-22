@@ -14,9 +14,9 @@ import {
   timeline,
 } from "../data/content";
 import { useClock, useCountUp, useMagnetic, useReveal, useSpotlight, useTilt } from "../hooks";
+import LighthouseBadge from "./LighthouseBadge";
 import { ArchitectureDiagram, TradingChart } from "./ProjectVisuals";
 import { sendMessage, trackEvent } from "../lib/notify";
-import LighthouseBadge from "./LighthouseBadge";
 
 /* ---------- shared ---------- */
 
