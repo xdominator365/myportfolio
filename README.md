@@ -44,7 +44,7 @@ To update content, edit `src/data/content.js` and replace `src/data/Harshit_Resu
 
 The same address with `?v=dominator` opens a second version of the site: a Delhi stepwell
 where each of 365 steps is one real day of the 365 Days Consistency Challenge
-(13 Nov 2023 to 10 Jan 2025). A 3D card after the original's opening section leads there, and "Original site"
+(13 Nov 2023 to 10 Jan 2025). A 3D card at the end of the original's Life section leads there, and "Original site"
 in its menu leads back. The original stays the default.
 
 `src/main.jsx` picks the version, and each loads only its own code and styles, so visitors to
