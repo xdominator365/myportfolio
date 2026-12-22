@@ -12,7 +12,7 @@ const commit = (() => {
 })();
 
 /**
- * Emits dist/chat-context.json — the portfolio facts the Claude chat proxy
+ * Emits dist/chat-context.json — the portfolio facts the AI chat proxy
  * uses as its system prompt — generated from src/data/content.js via
  * src/lib/knowledge.js, so the AI can never contradict the site.
  */

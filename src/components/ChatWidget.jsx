@@ -7,7 +7,7 @@ import "../styles/chat.css";
 
 /**
  * "Ask my portfolio".
- * Live mode streams from the Claude proxy when VITE_CHAT_ENDPOINT is set at
+ * Live mode streams from the AI proxy when VITE_CHAT_ENDPOINT is set at
  * build time. Without it — or if the proxy is down or over its daily cap — it
  * answers from an in-browser index of the same facts, and says so.
  */
@@ -126,7 +126,7 @@ export default function ChatWidget() {
           <div>
             <strong>Ask Harshit's portfolio</strong>
             <small className={ENDPOINT ? "live" : "offline"}>
-              <i /> {ENDPOINT ? "Claude · answers from portfolio data" : "offline · searches the portfolio"}
+              <i /> {ENDPOINT ? "AI · answers from portfolio data" : "offline · searches the portfolio"}
             </small>
           </div>
           <button className="chat-x" onClick={() => setOpen(false)} aria-label="Close chat">✕</button>
