@@ -1,14 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import App from "./App";
-import "@fontsource-variable/eczar/wght.css";
-import "@fontsource/mukta/latin-400.css";
-import "@fontsource/mukta/latin-600.css";
-import "@fontsource/mukta/devanagari-400.css";
-import "./well/well.css";
 
-ReactDOM.createRoot(document.getElementById("root")).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Two versions of one site. The original is the default; ?v=dominator opens the stepwell.
+// Each is its own chunk with its own styles, so neither one's CSS leaks into the other.
+const dominator = new URLSearchParams(location.search).get("v") === "dominator";
+(dominator ? import("./well/index.js") : import("./classic.js")).then(({ default: App, Switch }) => {
+  ReactDOM.createRoot(document.getElementById("root")).render(
+    <React.StrictMode>
+      <App />
+      {Switch && <Switch />}
+    </React.StrictMode>
+  );
+});

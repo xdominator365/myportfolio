@@ -1,0 +1,25 @@
+/* A fixed way into the Dominator's version. Bottom left: the toast sits in the
+   centre and the chat bubble planned in PR 26 takes the bottom right. */
+.version-switch {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  z-index: 2500;
+  padding: 10px 16px;
+  border: 1px solid var(--border-2);
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: 500 14px/1 var(--font-body);
+  text-decoration: none;
+  transition: border-color 0.2s, transform 0.3s, opacity 0.3s;
+}
+.version-switch:hover { border-color: var(--amber); transform: translateY(-2px); }
+.version-switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; transition: none; }
+@media (max-width: 700px) {
+  .version-switch { left: 16px; bottom: 16px; padding: 9px 14px; font-size: 13px; }
+  .version-switch.is-away { opacity: 0; transform: translateY(16px); pointer-events: none; }
+  .version-switch.is-away:focus-visible { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .version-switch { transition: none; } .version-switch:hover { transform: none; } }
+@media print { .version-switch { display: none; } }
