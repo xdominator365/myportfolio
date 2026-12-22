@@ -5,14 +5,16 @@ import "./version-card.css";
 
 // Port of 21st.dev's SplineSceneBasic card, used as the door between the two versions.
 // The same card sits in both, each one pointing at the other.
-const SCENE = "https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode";
+// The robot scene by Serafim (21st.dev "Spline Scene", MIT), copied here so it cannot
+// disappear or change if the original on Spline is removed.
+const SCENE = `${import.meta.env.BASE_URL}version-card/robot.splinecode`;
 const base = import.meta.env.BASE_URL;
 
 // Every claim here is from the real record: 365 posted days, 13 Nov 2023 to 10 Jan 2025,
 // six days a week with Sunday off, alongside a full-time job as a software engineer.
 const sides = {
   dominator: {
-    title: "365 days. Not one missed.",
+    title: "365 training days. Not one skipped.",
     text: "From November 2023 to January 2025 I trained six days a week and posted every session, alongside a full-time job as a software engineer. That same habit is what I bring to your project. The Dominator's version is the full record, all 365 days.",
     action: "See the 365 days",
     host: "vcard-in-original",
@@ -21,7 +23,7 @@ const sides = {
   },
   original: {
     title: "The same habit, at work",
-    text: "I build software the way I trained: steady work, every day. The original site shows that side of me: my jobs, projects, skills and certificates.",
+    text: "I build software the way I trained: steady work, week after week. The original site shows that side of me: my jobs, projects, skills and certificates.",
     action: "See my work",
     host: "vcard-in-well",
     button: "btn",

@@ -56,3 +56,5 @@ the original never download the 3D scene.
 | The 365 days (number, date, YouTube id, line) | `src/well/days.json` |
 | Colours, type and spacing | `src/well/tokens.css` |
 | Shape of the well; light, stone, water, camera | `src/well/geometry.js`, `src/well/scene.js` |
+
+The 3D robot in the version card is the "Spline Scene" component by Serafim on 21st.dev (MIT). Its scene file is kept in `public/version-card/robot.splinecode`.
