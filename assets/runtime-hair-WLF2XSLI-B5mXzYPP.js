@@ -1,0 +1,1 @@
+import{C as o}from"./runtime-chunk-TLWDTHMH-DkGEaGcm.js";import{bC as t,bD as a}from"./runtime-updater-7YDUOTW5-lumTbotq.js";import"./runtime-chunk-FMREQDAA-BaEQvDGL.js";import"./index-Bbkhc7if.js";t("Hair",(r,i,m)=>new o(r,i,m)),a("hair");
