@@ -8,12 +8,19 @@
     "build": "vite build",
     "preview": "vite preview",
     "lighthouse": "node scripts/lighthouse.mjs",
+    "idea": "node scripts/idea.mjs",
     "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist"
+    "deploy": "gh-pages -d dist",
+    "postbuild": "node scripts/check-build.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/eczar": "^5.3.1",
+    "@fontsource/mukta": "^5.3.1",
+    "@splinetool/react-spline": "^4.2.0",
+    "@splinetool/runtime": "^2.0.259",
     "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+    "react-dom": "^18.3.1",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",

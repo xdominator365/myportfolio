@@ -17,4 +17,6 @@ export default defineConfig({
     __COMMIT__: JSON.stringify(commit),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString()),
   },
+  // scripts/check-build.mjs reads this after each build, then deletes it.
+  build: { manifest: true },
 });

@@ -39,3 +39,22 @@ src/
 ```
 
 To update content, edit `src/data/content.js` and replace `src/data/Harshit_Resume.pdf`.
+
+## The Dominator's version
+
+The same address with `?v=dominator` opens a second version of the site: a Delhi stepwell
+where each of 365 steps is one real day of the 365 Days Consistency Challenge
+(13 Nov 2023 to 10 Jan 2025). A 3D card at the end of the original's Life section leads there, and "Original site"
+in its menu leads back. The original stays the default.
+
+`src/main.jsx` picks the version, and each loads only its own code and styles, so visitors to
+the original never download the 3D scene.
+
+| To change | Edit |
+|---|---|
+| The letter, chapters, daily routine, films, "stuck on something" lines | `src/well/life.js` |
+| The 365 days (number, date, YouTube id, line) | `src/well/days.json` |
+| Colours, type and spacing | `src/well/tokens.css` |
+| Shape of the well; light, stone, water, camera | `src/well/geometry.js`, `src/well/scene.js` |
+
+The 3D robot in the version card is the "Spline Scene" component by Serafim on 21st.dev (MIT). Its scene file is kept in `public/version-card/robot.splinecode`.
