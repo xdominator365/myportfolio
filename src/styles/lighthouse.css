@@ -189,10 +189,18 @@
 }
 
 @media (max-width: 720px) {
+  /* On phones the badge sits mid-footer, so an anchored popover ran off the
+     left edge and under the Contact card. Pin it to the screen as a bottom sheet. */
   .lh-pop {
-    right: auto;
-    left: 50%;
-    translate: -50% 0;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    z-index: 1000;
+    transform-origin: bottom center;
   }
   .lh-field ul {
     grid-template-columns: repeat(3, 1fr);

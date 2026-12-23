@@ -79,7 +79,8 @@ export default function LighthouseBadge() {
         <span className="lh-bolt" aria-hidden="true">⚡</span>
         Lighthouse
         {CATS.map(([k, name]) => (
-          <i key={k} className={band(s[k])} aria-label={`${name} ${s[k]}`}>
+          <i key={k} className={band(s[k])}>
+            <span className="sr-only">{name} </span>
             {s[k]}
           </i>
         ))}
@@ -89,7 +90,9 @@ export default function LighthouseBadge() {
         <div className="lh-pop-head">
           <div>
             <strong>Lighthouse {report.lighthouseVersion}</strong>
-            <small>live site · median of {run.runs?.length || 1} runs · {measured}</small>
+            <small>
+              {report.url.includes("github.io") ? "live site" : "production build"} · median of {run.runs?.length || 1} runs · {measured}
+            </small>
           </div>
           <div className="lh-toggle" role="tablist" aria-label="Device">
             {["mobile", "desktop"].map((d) => (

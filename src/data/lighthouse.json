@@ -1,45 +1,45 @@
 {
   "url": "https://xdominator365.github.io/myportfolio/",
-  "measuredAt": "2026-11-21T19:19:18.972Z",
+  "measuredAt": "2026-12-23T12:26:06.302Z",
   "lighthouseVersion": "12.2.1",
   "mobile": {
     "scores": {
-      "performance": 94,
+      "performance": 79,
       "accessibility": 96,
-      "bestPractices": 100,
+      "bestPractices": 96,
       "seo": 100
     },
     "metrics": {
-      "fcp": 2005,
-      "lcp": 2008,
-      "tbt": 4,
-      "cls": 0.014,
-      "si": 4955
+      "fcp": 3564,
+      "lcp": 3639,
+      "tbt": 0,
+      "cls": 0.013,
+      "si": 5398
     },
     "runs": [
-      90,
-      94,
-      94
+      74,
+      79,
+      83
     ]
   },
   "desktop": {
     "scores": {
-      "performance": 93,
+      "performance": 92,
       "accessibility": 96,
-      "bestPractices": 100,
+      "bestPractices": 96,
       "seo": 100
     },
     "metrics": {
-      "fcp": 1041,
-      "lcp": 1041,
+      "fcp": 1092,
+      "lcp": 1092,
       "tbt": 0,
-      "cls": 0.012,
-      "si": 2128
+      "cls": 0.011,
+      "si": 2143
     },
     "runs": [
-      93,
-      93,
-      96
+      87,
+      92,
+      93
     ]
   }
 }
