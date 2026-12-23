@@ -1,0 +1,105 @@
+// "Ask the well": find the days that answer a question, then ask the AI about them.
+import { chapters, days } from "./life";
+
+export const ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT || "";
+const MAX_DAYS = 12;
+
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const STOP = new Set(
+  "the and was what did how his him he you your are for with that this then than from have has had who when where why which does day days any about into over just like more most much some very will would there their them they its it's harshit dominator well".split(" ")
+);
+// Words a visitor might use that the record says differently.
+const ALSO = { lift: "kg", lifted: "kg", weight: "kg", strongest: "kg", strong: "kg", heaviest: "kg", veg: "vegetarian", diet: "vegetarian", food: "vegetarian", meat: "vegetarian", sunday: "rest", quit: "motivation", motivate: "motivation", motivated: "motivation", habit: "habit", gita: "gita", bhagavad: "gita" };
+
+const words = (s) => s.toLowerCase().normalize("NFKD").match(/[a-z0-9]+/g) || [];
+
+/** The days (numbers, best first) that hold something about the question. */
+export function findDays(question) {
+  const q = question.toLowerCase();
+  const score = new Map();
+  const add = (n, s) => n >= 1 && n <= days.length && score.set(n, (score.get(n) || 0) + s);
+
+  // "day 126", "day 1"
+  for (const m of q.matchAll(/day\s*#?\s*(\d{1,3})/g)) add(+m[1], 100);
+  if (/\b(first|start|began|begin)\b/.test(q)) add(1, 6);
+  if (/\b(last|final|end|ended|finish|finished)\b/.test(q)) add(days.length, 6);
+
+  // A month, with or without a year: every day posted then, thinned out below.
+  const month = MONTHS.findIndex((m) => q.includes(m) || new RegExp(`\\b${m.slice(0, 3)}\\b`).test(q));
+  const year = q.match(/\b(2023|2024|2025)\b/)?.[1];
+  if (month >= 0 || year) {
+    for (const d of days) {
+      const [y, mo] = d.date.split("-");
+      if ((month < 0 || +mo === month + 1) && (!year || y === year)) add(d.n, 2 + (d.line ? 1 : 0));
+    }
+  }
+
+  // Words, matched against each day's line and each chapter's note.
+  const terms = [...new Set(words(q).filter((w) => w.length > 2 && !STOP.has(w) && !/^(2023|2024|2025)$/.test(w) && !MONTHS.some((m) => w === m || w === m.slice(0, 3))).flatMap((w) => [w, ALSO[w]].filter(Boolean)))];
+  if (terms.length) {
+    for (const d of days) {
+      const have = new Set(words(d.line));
+      const hits = terms.filter((t) => have.has(t) || (t.length > 4 && d.line.toLowerCase().includes(t))).length;
+      if (hits) add(d.n, hits * 3);
+    }
+    for (const c of chapters) {
+      const have = new Set(words(c.note));
+      const hits = terms.filter((t) => have.has(t)).length;
+      if (hits) add(c.from, hits * 5);
+    }
+  }
+
+  const ranked = [...score.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([n]) => n);
+  if (ranked.length <= MAX_DAYS) return ranked;
+  // Too many (a whole month, a common word): keep the best, spread through the year.
+  const top = score.get(ranked[0]);
+  const best = ranked.filter((n) => score.get(n) === top);
+  if (best.length <= MAX_DAYS) return [...best, ...ranked.slice(best.length, MAX_DAYS)];
+  const step = best.length / MAX_DAYS;
+  return Array.from({ length: MAX_DAYS }, (_, i) => best[Math.floor(i * step)]).sort((a, b) => a - b);
+}
+
+/** Day numbers the answer names ("Day 126", "days 3 and 4" counts only "Day N" forms). */
+export const citedDays = (text) => [...new Set([...text.matchAll(/\bday\s+(\d{1,3})\b/gi)].map((m) => +m[1]).filter((n) => n >= 1 && n <= days.length))];
+
+/** Streams the AI's answer. Throws when the AI can't answer, so the caller falls back. */
+export async function askWell(question, picked, onText, signal) {
+  const res = await fetch(ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mode: "well", days: picked, messages: [{ role: "user", content: question }] }),
+    signal,
+  });
+  if (!res.ok || !res.body) throw new Error(`well ${res.status}`);
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  let any = false;
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    const frames = buf.split("\n\n");
+    buf = frames.pop();
+    for (const frame of frames) {
+      const data = frame.split("\n").find((l) => l.startsWith("data: "))?.slice(6);
+      if (!data) continue;
+      const msg = JSON.parse(data);
+      if (msg.error) throw new Error(msg.error);
+      if (msg.t) {
+        any = true;
+        onText(msg.t);
+      }
+    }
+  }
+  if (!any) throw new Error("silent");
+}
+
+/** What the well says when the AI can't answer: the record itself. */
+export function answerFromRecord(picked) {
+  if (!picked.length) return { text: "The well has nothing on that. It only holds the 365 days: what was posted, and what was written.", days: [] };
+  const shown = picked.slice(0, 3).map((n) => days[n - 1]);
+  const lines = shown.map((d) => `Day ${d.n}: ${d.line ? `“${d.line}”` : "a video, no words that day."}`);
+  const more = picked.length > 3 ? ` ${picked.length - 3} more ${picked.length - 3 === 1 ? "day is" : "days are"} lit above you.` : "";
+  return { text: `${lines.join(" ")}${more}`, days: picked };
+}

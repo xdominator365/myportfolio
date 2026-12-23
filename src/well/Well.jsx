@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { chapters, days } from "./life";
 import { delhiClock, hours, sunOverDelhi } from "./sun";
 import { TOTAL } from "./geometry";
+import AskWell from "./AskWell";
 
 const PX_PER_DAY = 22;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,6 +18,7 @@ export default function Well({ onFilm, onVisible }) {
   const well = useRef(null);
   const target = useRef({ dive: 0, day: 0, lift: 0 });
   const still = useRef(false);
+  const glowUntil = useRef(0); // keep drawing while lamps are lighting up
   const [day, setDay] = useState(1);
   const [stage, setStage] = useState("rim"); // rim, steps, water
   const [hour, setHour] = useState("now");
@@ -83,7 +85,12 @@ export default function Well({ onFilm, onVisible }) {
             w.render(now, time);
             drawn = t;
           }
-          if (visible && !document.hidden && (moving || !still.current)) raf = requestAnimationFrame(tick);
+          const glowing = t < glowUntil.current;
+          if (glowing && !moving) {
+            w.render(now, time);
+            drawn = t;
+          }
+          if (visible && !document.hidden && (moving || glowing || !still.current)) raf = requestAnimationFrame(tick);
         };
         loop = () => {
           if (!raf && visible) {
@@ -224,6 +231,14 @@ export default function Well({ onFilm, onVisible }) {
         <div className="water" inert={stage !== "water" ? "" : undefined}>
           <h2>Look up. That was 365 days.</h2>
           <p>The well goes on below the water. Those steps are not built yet.</p>
+          <AskWell
+            onLight={(list) => {
+              well.current?.pick?.(list);
+              glowUntil.current = performance.now() + list.length * 450 + 2500;
+              well.current?.wake?.();
+            }}
+            onVisit={(n) => goTo(n, true)}
+          />
         </div>
       </div>
     </section>

@@ -181,7 +181,10 @@ export function createWell(canvas, { onPick } = {}) {
   const flameGeo = new THREE.BufferGeometry();
   flameGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   flameGeo.setAttribute("aDay", new THREE.BufferAttribute(ld, 1));
-  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 } };
+  // "Ask the well": up to 12 days whose lamps blaze, one after another (-1 = unused).
+  const PICKS = 12;
+  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 } };
+  let pickedAt = -1;
   const flames = new THREE.Points(
     flameGeo,
     new THREE.ShaderMaterial({
@@ -190,19 +193,32 @@ export function createWell(canvas, { onPick } = {}) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: /* glsl */ `
-        attribute float aDay; uniform float uDay, uTime, uPx, uLamp; varying float vOn;
+        attribute float aDay; uniform float uDay, uTime, uPx, uLamp, uPick[${PICKS}], uPickAge; varying float vOn, vPick;
         void main(){
           float on = smoothstep(aDay - .6, aDay + .4, uDay);
           float near = 1. + 1.6 * exp(-abs(uDay - aDay) * .9) * step(.5, uDay) * step(uDay, 364.4);
+          float pick = 0.;
+          for (int i = 0; i < ${PICKS}; i++) {
+            float t = uPickAge - float(i) * .45;
+            pick = max(pick, step(abs(aDay - uPick[i]), .5) * smoothstep(0., .6, t) * (1. + .5 * exp(-t * 2.5)));
+          }
+          // While the well answers, the rest of the year dims and the answer's days blaze.
+          float asking = step(-.5, uPick[0]) * smoothstep(0., .8, uPickAge);
+          on = max(on * mix(1., .18, asking), step(.01, pick));
+          near *= 1. + 4.2 * pick + .35 * pick * sin(uTime * 3. + aDay);
+          vPick = pick;
           float flick = .9 + .1 * sin(uTime * 7. + aDay * 1.7) * sin(uTime * 4.3 + aDay);
           vec4 mv = modelViewMatrix * vec4(position, 1.);
           vOn = on * mix(.45, 1., uLamp);
-          gl_PointSize = max(uPx * 1.25 * near * flick / -mv.z, 3.2 * near) * step(.001, on);
+          gl_PointSize = max(max(uPx * 1.25 * near * flick / -mv.z, 3.2 * near), 34. * clamp(pick, 0., 1.)) * step(.001, on);
           gl_Position = projectionMatrix * mv;
+          // An answer's lamps shine through the stone, so you can see where in the year they are.
+          if (pick > .01) gl_Position.z = -gl_Position.w * .999;
         }`,
       fragmentShader: /* glsl */ `
-        uniform sampler2D uMap; varying float vOn;
-        void main(){ gl_FragColor = texture2D(uMap, gl_PointCoord) * vOn; 
+        uniform sampler2D uMap; varying float vOn, vPick;
+        void main(){ vec4 c = texture2D(uMap, gl_PointCoord);
+          gl_FragColor = vec4(mix(c.rgb, vec3(1., .93, .78) * c.a * 1.6, clamp(vPick, 0., 1.)), c.a) * max(vOn, vPick); 
           #include <colorspace_fragment>
         }`,
     })
@@ -339,8 +355,15 @@ export function createWell(canvas, { onPick } = {}) {
   return {
     setSun,
     resize,
+    /** Light these days' lamps, in this order. An empty list puts them out. */
+    pick(list) {
+      const v = flameUniforms.uPick.value;
+      for (let i = 0; i < PICKS; i++) v[i] = list[i] ?? -1;
+      pickedAt = list.length ? performance.now() : -1;
+    },
     render(state, time) {
       shared.uTime.value = time;
+      flameUniforms.uPickAge.value = pickedAt < 0 ? 99 : (performance.now() - pickedAt) / 1000;
       // Before the descent the finished year is alight. It goes dark as you enter, and you light it again.
       const lit = state.dive < 1 && state.day < 1 ? mix(366, 0, smooth(0.25, 0.95, state.dive)) : state.day;
       shared.uDay.value = state.lift > 0 ? 366 : lit;

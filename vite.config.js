@@ -27,6 +27,14 @@ const chatContext = () => ({
       const facts = buildKnowledge();
       writeFileSync("dist/chat-context.json", JSON.stringify({ generatedAt: new Date().toISOString(), facts }));
       console.log(`✔ chat-context.json: ${facts.length} facts`);
+      // The 365-day record, for "Ask the well" in the Dominator's version. The worker reads
+      // days from here by number, so a visitor can't hand it made-up days.
+      const { days, chapters } = await server.ssrLoadModule("/src/well/life.js");
+      writeFileSync(
+        "dist/well-days.json",
+        JSON.stringify({ days: days.map((d) => [d.n, d.date, d.line]), chapters: chapters.map(({ from, note }) => ({ from, note })) })
+      );
+      console.log(`✔ well-days.json: ${days.length} days`);
     } finally {
       await server.close();
     }
