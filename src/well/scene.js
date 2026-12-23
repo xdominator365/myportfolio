@@ -223,7 +223,7 @@ export function createWell(canvas, { onPick } = {}) {
   flameGeo.setAttribute("aLag", new THREE.BufferAttribute(swarmLag, 1));
   // "Ask the well": up to 12 days whose lamps blaze, one after another (-1 = unused).
   const PICKS = 12;
-  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 }, uSwarm: { value: 0 } };
+  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 }, uSwarm: { value: 0 }, uAsking: { value: 0 } };
   let pickedAt = -1;
   const SWARM_MS = 3200;
   let swarmGoal = 0, swarmFrom = 0, swarmAt = -1e9, swarmMs = SWARM_MS, waiting = null;
@@ -240,9 +240,11 @@ export function createWell(canvas, { onPick } = {}) {
     const dist = 14;
     const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist;
     const halfW = halfH * camera.aspect;
-    const width = Math.min(halfW * 1.5, halfH * 0.5 * text.length);
+    // Short screens (320×568): the water's words fill more of the view, so the letters sit higher and smaller.
+    const short = window.innerHeight < 650;
+    const width = Math.min(halfW * (short ? 1.2 : 1.5), halfH * 0.5 * text.length);
     spots.forEach(([x, y], i) => {
-      swarmTo.set([(x - 0.5) * width, (0.5 - y) * width * spots.aspect + halfH * 0.42, -dist], i * 3);
+      swarmTo.set([(x - 0.5) * width, (0.5 - y) * width * spots.aspect + halfH * (short ? 0.6 : 0.42), -dist], i * 3);
     });
     flameGeo.attributes.aTo.needsUpdate = true;
   };
@@ -254,7 +256,7 @@ export function createWell(canvas, { onPick } = {}) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: /* glsl */ `
-        attribute float aDay, aLag; attribute vec3 aTo; uniform float uDay, uTime, uPx, uLamp, uPick[${PICKS}], uPickAge, uSwarm; varying float vOn, vPick;
+        attribute float aDay, aLag; attribute vec3 aTo; uniform float uDay, uTime, uPx, uLamp, uPick[${PICKS}], uPickAge, uSwarm, uAsking; varying float vOn, vPick;
         void main(){
           float on = smoothstep(aDay - .6, aDay + .4, uDay);
           float near = 1. + 1.6 * exp(-abs(uDay - aDay) * .9) * step(.5, uDay) * step(uDay, 364.4);
@@ -264,7 +266,8 @@ export function createWell(canvas, { onPick } = {}) {
             pick = max(pick, step(abs(aDay - uPick[i]), .5) * smoothstep(0., .6, t) * (1. + .5 * exp(-t * 2.5)));
           }
           // While the well answers, the rest of the year dims and the answer's days blaze.
-          float asking = step(-.5, uPick[0]) * smoothstep(0., .8, uPickAge);
+          // The rest of the year dims only while you ask, on the water; back on the steps every lamp burns.
+          float asking = uAsking * step(-.5, uPick[0]) * smoothstep(0., .8, uPickAge);
           on = max(on * mix(1., .18, asking), step(.01, pick));
           near *= 1. + 4.2 * pick + .35 * pick * sin(uTime * 3. + aDay);
           vPick = pick;
@@ -453,6 +456,7 @@ export function createWell(canvas, { onPick } = {}) {
     render(state, time) {
       shared.uTime.value = time;
       flameUniforms.uPickAge.value = pickedAt < 0 ? 99 : (performance.now() - pickedAt) / 1000;
+      flameUniforms.uAsking.value = smooth(0.1, 0.3, state.lift);
       const k = Math.min((performance.now() - swarmAt) / swarmMs, 1);
       flameUniforms.uSwarm.value = swarmFrom + (swarmGoal - swarmFrom) * k;
       if (waiting && k >= 1 && swarmGoal === 0) {
