@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { kindOf, warmReply } from "../lib/feedback";
 import { ENDPOINT, answerFromRecord, askWell, citedDays, feelingIn, findDays, findSection, loadRecord } from "./ask";
 
 const SESSION_CAP = 8;
@@ -16,6 +17,7 @@ export default function useAsk({ onLight, onAnswer } = {}) {
   const [lit, setLit] = useState([]);
   const [section, setSection] = useState(null);
   const [quiet, setQuiet] = useState(false);
+  const [kind, setKind] = useState(null);
   const [left, setLeft] = useState(() => SESSION_CAP - used());
   const drop = useRef(0);
 
@@ -32,7 +34,10 @@ export default function useAsk({ onLight, onAnswer } = {}) {
     setQuiet(false);
     setState("listening");
 
-    const found = findDays(q);
+    // A hello, thanks or suggestion lights no days: the year answers it as a whole.
+    const kind = kindOf(q);
+    setKind(kind);
+    const found = kind ? [] : findDays(q);
     setLit(found);
     onLight?.(found);
     const rec = await loadRecord();
@@ -53,9 +58,9 @@ export default function useAsk({ onLight, onAnswer } = {}) {
       });
     } catch {
       if (drop.current !== id) return true;
-      const fallback = answerFromRecord(found, lead);
+      const fallback = kind ? { text: warmReply(kind, "well") } : answerFromRecord(found, lead);
       text = fallback.text;
-      setQuiet(Boolean(ENDPOINT));
+      setQuiet(Boolean(ENDPOINT) && !kind);
       setEcho(text.split(/(?<= )/));
     }
     if (drop.current !== id) return true;
@@ -65,11 +70,11 @@ export default function useAsk({ onLight, onAnswer } = {}) {
     const final = named.length || live ? named : found;
     setLit(final);
     if (final.join() !== found.join()) onLight?.(final);
-    setSection(lead);
+    setSection(kind ? null : lead);
     setState("answered");
-    onAnswer?.({ text, days: final, section: lead });
+    onAnswer?.({ text, days: final, section: kind ? null : lead, kind });
     return true;
   };
 
-  return { state, asked, echo, lit, section, quiet, left, ask, drop: drop.current };
+  return { state, asked, echo, lit, section, quiet, left, kind, ask, drop: drop.current };
 }

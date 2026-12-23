@@ -4,6 +4,8 @@ import { buildKnowledge } from "../lib/knowledge";
 import { answerOffline, createIndex } from "../lib/chat-offline";
 import { trackEvent } from "../lib/notify";
 import "../styles/chat.css";
+import Suggest from "./Suggest";
+import { canSend, kindOf, warmReply } from "../lib/feedback";
 
 /**
  * "Ask my portfolio".
@@ -70,6 +72,17 @@ export default function ChatWidget() {
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
+  // "Leave a suggestion": one click opens the chat with a note to Harshit ready to write.
+  const leaveNote = (text = "", kind = "suggestion") => {
+    setOpen(true);
+    setMsgs((m) => [...m, { role: "assistant", content: "", suggest: { text, kind, at: Date.now() } }]);
+  };
+  useEffect(() => {
+    const open = (e) => leaveNote(e.detail?.text, e.detail?.kind);
+    window.addEventListener("feedback:open", open);
+    return () => window.removeEventListener("feedback:open", open);
+  }, []);
+
   const patchLast = (fn) => setMsgs((m) => [...m.slice(0, -1), fn(m[m.length - 1])]);
 
   // Offline answers "type" out so both modes feel the same.
@@ -97,7 +110,8 @@ export default function ChatWidget() {
     setLeft(SESSION_CAP - n);
     if (n === 1) trackEvent("💬 Someone started chatting with your portfolio", question);
 
-    const history = [...msgs.map(({ role, content }) => ({ role, content })), { role: "user", content: question }];
+    const kind = kindOf(question);
+    const history = [...msgs.filter((m) => m.content).map(({ role, content }) => ({ role, content })), { role: "user", content: question }];
     setMsgs((m) => [...m, { role: "user", content: question }, { role: "assistant", content: "", mode: ENDPOINT ? "live" : "offline" }]);
 
     try {
@@ -106,10 +120,12 @@ export default function ChatWidget() {
       await streamLive(history, (t) => patchLast((last) => ({ ...last, content: last.content + t })), abortRef.current.signal);
     } catch (err) {
       if (err.name === "AbortError") return;
-      const { text, sources } = answerOffline(search, question, profile.email);
-      patchLast((last) => ({ ...last, content: "", sources, mode: "offline", note: ENDPOINT ? "The AI is resting — answering from my notes instead." : null }));
+      const { text, sources } = kind ? { text: warmReply(kind), sources: [] } : answerOffline(search, question, profile.email);
+      patchLast((last) => ({ ...last, content: "", sources, mode: "offline", note: ENDPOINT && !kind ? "The AI is resting — answering from my notes instead." : null }));
       await typeOut(text);
     } finally {
+      // Thanks or a suggestion: offer to send it to Harshit, shown in full before it goes.
+      if (canSend && (kind === "suggestion" || kind === "thanks")) setMsgs((m) => [...m, { role: "assistant", content: "", suggest: { text: question, kind, at: Date.now() } }]);
       setBusy(false);
     }
   };
@@ -140,16 +156,25 @@ export default function ChatWidget() {
                 {SUGGESTIONS.map((s) => (
                   <button key={s} onClick={() => ask(s)}>{s}</button>
                 ))}
+                {canSend && (
+                  <button className="chat-suggest-note" onClick={() => leaveNote()}>Leave Harshit a suggestion</button>
+                )}
               </div>
             </div>
           )}
-          {msgs.map((m, i) => (
+          {msgs.map((m, i) =>
+            m.suggest ? (
+              <div key={i} className="chat-msg assistant chat-suggest-card">
+                <Suggest key={m.suggest.at} initial={m.suggest.text} kind={m.suggest.kind} site="original site" className="suggest-chat" />
+              </div>
+            ) : (
             <div key={i} className={`chat-msg ${m.role}`}>
               {m.note && <span className="chat-note">{m.note}</span>}
               <p>{m.content || (busy && i === msgs.length - 1 ? <span className="chat-dots"><i /><i /><i /></span> : null)}</p>
               {m.sources?.length > 0 && <span className="chat-src">from: {m.sources.join(" · ")}</span>}
             </div>
-          ))}
+            )
+          )}
         </div>
 
         <form
