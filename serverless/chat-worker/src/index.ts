@@ -117,8 +117,12 @@ export default {
 
     const day = new Date().toISOString().slice(0, 10);
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-    const [perIp, global] = await Promise.all([bump(env, `ip:${ip}:${day}`), bump(env, `all:${day}`)]);
-    if (perIp > Number(env.PER_IP_DAILY || 20) || global > Number(env.GLOBAL_DAILY || 500)) {
+    // Per-IP first, and only requests within it count toward the site-wide total. Otherwise
+    // one script hammering from a single IP would use up the day's total for everyone.
+    if ((await bump(env, `ip:${ip}:${day}`)) > Number(env.PER_IP_DAILY || 20)) {
+      return json(429, { error: "daily limit reached" }, headers);
+    }
+    if ((await bump(env, `all:${day}`)) > Number(env.GLOBAL_DAILY || 500)) {
       return json(429, { error: "daily limit reached" }, headers);
     }
 

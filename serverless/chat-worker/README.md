@@ -25,7 +25,8 @@ npx wrangler deploy                         # prints https://portfolio-chat.<you
 ```
 
 Keep the Cloudflare account on the **Free plan**. That is what makes "past the allowance"
-fail instead of bill. (The Paid plan would bill overage.)
+fail instead of bill. The Paid plan would bill overage, so before ever moving to it, bind
+the `LIMITS` KV namespace (above) so the daily caps hold across all Worker instances.
 
 Then in the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables**,
 add `CHAT_ENDPOINT` = the Worker URL, and re-run the deploy workflow. The widget
