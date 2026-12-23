@@ -53,8 +53,9 @@ record. The Worker reads those days from `well-days.json` (the build writes it b
 `chat-context.json`, along with the words of each section of the page, rendered from the real
 components), so a visitor can't hand the AI made-up days or text. Well answers are capped at
 220 tokens. Both features share the same free daily allowance and limits. After pulling this
-change, run `npx wrangler deploy` once so the live Worker knows the well mode; until then the
-well answers from the record without the AI.
+change, deploy the site first and then run `npx wrangler deploy` (the Worker reads the live
+`well-days.json`). Until the Worker is deployed it answers well questions like site-chat
+questions, without the day record, so deploy it right after the site.
 
 ## Guard rails
 
@@ -65,7 +66,7 @@ well answers from the record without the AI.
 | History sent | last 8 turns | `MAX_TURNS` |
 | Answer length | 512 tokens max | `MAX_TOKENS` |
 | Per visitor (IP) | 20 / day | `PER_IP_DAILY` |
-| Whole site | 500 / day | `GLOBAL_DAILY` |
+| Whole site | 250 / day | `GLOBAL_DAILY` |
 | Per browser session | 10 questions | widget |
 
 Nothing is billed, so these limits only share the free daily allowance fairly between

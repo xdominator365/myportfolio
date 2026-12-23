@@ -20,22 +20,29 @@ const FEELINGS = [
   [/\b(afraid|fear|scared|nervous|anxious)\b/, "I’m afraid"],
   [/\b(fail|failed|failure|failing|mistake)\w*/, "I failed"],
   [/\b(bor(ed|ing)|dull|same thing)\b/, "It’s boring"],
-  [/\b(slow|results|progress|patience|patient)\b/, "It’s too slow"],
-  [/\b(distract\w*|focus|social media)\b/, "I’m distracted"],
+  [/\b(too slow|so slow|no results|patience|impatient)\b/, "It’s too slow"],
+  [/\b(distract\w*|social media)\b/, "I’m distracted"],
+];
+// Everyday words that also name a feeling: only a feeling when nothing else on the page matches.
+const LOOSE = [
+  [/\b(slow|results|progress|patient)\b/, "It’s too slow"],
+  [/\bfocus\w*/, "I’m distracted"],
 ];
 /** The page's "Take one of my days" feeling a question is about, if any. */
-export const feelingIn = (q) => {
-  const hit = FEELINGS.find(([re]) => re.test(q.toLowerCase()));
+export const feelingIn = (q, { loose = false } = {}) => {
+  const s = q.toLowerCase();
+  // Loose words also need the visitor to be talking about themself ("I", "my", "feel").
+  const own = loose && /\b(i|i'm|im|my|me|feel\w*)\b/.test(s);
+  const hit = FEELINGS.find(([re]) => re.test(s)) || (own && LOOSE.find(([re]) => re.test(s)));
   return hit ? troubles.find((t) => t.ask === hit[1]) : null;
 };
 
 /** The days (numbers, best first) that hold something about the question. */
-export function findDays(question) {
+export function findDays(question, feeling = feelingIn(question)) {
   const q = question.toLowerCase();
   const score = new Map();
   const add = (n, s) => n >= 1 && n <= days.length && score.set(n, (score.get(n) || 0) + s);
 
-  const feeling = feelingIn(q);
   feeling?.days.forEach((n, i) => add(n, 20 - i));
 
   // "day 126", "day 1"
@@ -44,8 +51,11 @@ export function findDays(question) {
   if (/\b(last|final|end|ended|finish|finished)\b/.test(q)) add(days.length, 6);
 
   // A month, with or without a year: every day posted then, thinned out below.
-  const month = MONTHS.findIndex((m) => q.includes(m) || new RegExp(`\\b${m.slice(0, 3)}\\b`).test(q));
+  // Whole words only ("maybe" is not May), and a bare "may" only as "in May" or beside a year.
   const year = q.match(/\b(2023|2024|2025)\b/)?.[1];
+  const month = MONTHS.findIndex((m) =>
+    m === "may" ? /\bin may\b/.test(q) || (year && /\bmay\b/.test(q)) : new RegExp(`\\b(${m}|${m.slice(0, 3)})\\b`).test(q)
+  );
   if (month >= 0 || year) {
     for (const d of days) {
       const [y, mo] = d.date.split("-");
@@ -139,7 +149,7 @@ export function findSection(text, sections = []) {
 /** What the well says when the AI can't answer: the record itself. */
 export function answerFromRecord(picked, section) {
   if (!picked.length && section) return { text: `The page holds that under “${section.title}”. Follow the light to read it.`, days: [] };
-  if (!picked.length) return { text: "The well has nothing on that. It only holds what this page holds: the 365 days, the work, and the rest below.", days: [] };
+  if (!picked.length) return { text: "The well has nothing on that. It only holds what this page holds: the 365 days, the work, and the rest below.", days: [], unknown: true };
   const shown = picked.slice(0, 3).map((n) => days[n - 1]);
   const lines = shown.map((d) => `Day ${d.n}: ${d.line ? `“${d.line}”` : "a video, no words that day."}`);
   const more = picked.length > 3 ? ` ${picked.length - 3} more ${picked.length - 3 === 1 ? "day is" : "days are"} lit above you.` : "";
@@ -149,9 +159,9 @@ export function answerFromRecord(picked, section) {
 // The few characters the year spells out for an answer: the number that matters, the day,
 // or the place on the page. "?" when the well doesn't hold it.
 const PLACES = { work: "BDO INDIA", built: "MYDHIRA", record: "B.TECH", films: "FILMS", lines: "KEEP GOING", day: "THE ROUTINE", dominator: "YOURSELF", contact: "SAY HI" };
-export function headline(answer, cited, section, kind) {
+export function headline(answer, cited, section, unknown, kind) {
   if (kind) return { hello: "HELLO", thanks: "THANK YOU", suggestion: "NOTED" }[kind];
-  if (/doesn.?t hold|don.?t know|not in (the|this)|no information/i.test(answer)) return "?";
+  if (unknown || /doesn.?t hold|does not hold|has nothing|don.?t know|not in (the|this)|no information/i.test(answer)) return "?";
   // A weight or a count of days, but not "365 days", which every answer could say.
   const amount = [...answer.matchAll(/\b(\d{2,4})\s?(kg|days)\b/gi)].find((m) => !(m[1] === "365" && /days/i.test(m[2])));
   if (amount) return `${amount[1]} ${amount[2].toUpperCase()}`;

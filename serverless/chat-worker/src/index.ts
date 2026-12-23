@@ -180,7 +180,7 @@ export default {
     if ((await bump(env, `ip:${ip}:${day}`)) > Number(env.PER_IP_DAILY || 20)) {
       return json(429, { error: "daily limit reached" }, headers);
     }
-    if ((await bump(env, `all:${day}`)) > Number(env.GLOBAL_DAILY || 500)) {
+    if ((await bump(env, `all:${day}`)) > Number(env.GLOBAL_DAILY || 250)) {
       return json(429, { error: "daily limit reached" }, headers);
     }
 

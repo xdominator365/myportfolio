@@ -14,6 +14,9 @@ const commit = (() => {
 
 // The words of each section of the Dominator's version, rendered from the real
 // components, so the well knows exactly what the page says and nothing more.
+// The AI is told never to write out his email or number, so it is never given them.
+const noContact = (s) => s.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "").replace(/\+?\d[\d\s-]{8,}\d/g, "").replace(/\s+/g, " ").trim();
+
 async function pageText(server) {
   const require = createRequire(import.meta.url);
   const { createElement } = require("react");
@@ -30,7 +33,7 @@ async function pageText(server) {
       .trim();
   return ["OneDay", "Films", "Self", "Work", "Built", "Lines", "Record", "Letter", "Contact"]
     .map((name) => renderToStaticMarkup(createElement(S[name], { onFilm() {} })))
-    .map((html) => ({ id: html.match(/id="([^"]+)"/)?.[1], title: plain(html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || ""), text: plain(html) }))
+    .map((html) => ({ id: html.match(/id="([^"]+)"/)?.[1], title: plain(html.match(/<h2[^>]*>([\s\S]*?)<\/h2>/)?.[1] || ""), text: noContact(plain(html)) }))
     .filter((s) => s.id && s.text);
 }
 
