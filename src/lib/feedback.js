@@ -3,11 +3,12 @@
  * suggestion instead of asking, and send what they choose to Harshit by email.
  *
  * Delivery is Web3Forms (free plan, sent from the browser, as their free plan requires).
- * The access key only lets people email Harshit, so it can live in the build:
- * VITE_WEB3FORMS_KEY. Without it, sending is off and the card points to the contact form.
+ * The access key only lets people email Harshit, so it lives in the code below.
+ * VITE_WEB3FORMS_KEY overrides it; set it to "" to switch sending off.
  * VITE_FEEDBACK_DRY=1 is for local testing: nothing is sent, the result is logged.
  */
-const KEY = import.meta.env.VITE_WEB3FORMS_KEY || "";
+// The site's Web3Forms access key. It is public by design: it can only send to Harshit's inbox.
+const KEY = import.meta.env.VITE_WEB3FORMS_KEY ?? "9f1c306e-4a54-4cf4-871e-5859af411b8d";
 const DRY = import.meta.env.VITE_FEEDBACK_DRY === "1";
 export const canSend = Boolean(KEY || DRY);
 

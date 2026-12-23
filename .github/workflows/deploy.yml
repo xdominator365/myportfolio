@@ -32,8 +32,6 @@ jobs:
         env:
           # Optional: URL of the deployed chat proxy (serverless/chat-worker). Unset → widget runs in offline mode.
           VITE_CHAT_ENDPOINT: ${{ vars.CHAT_ENDPOINT }}
-          # Optional: Web3Forms access key for "Leave a suggestion" (emails Harshit). Unset → sending is off.
-          VITE_WEB3FORMS_KEY: ${{ vars.WEB3FORMS_KEY }}
 
       - name: Publish to gh-pages
         uses: peaceiris/actions-gh-pages@v4
