@@ -6,6 +6,7 @@ import Nav from "./components/Nav";
 import Hero from "./components/Hero";
 import VersionCard from "./version-card/VersionCard";
 import CommandPalette from "./components/CommandPalette";
+import ChatWidget from "./components/ChatWidget";
 import EasterEggs from "./components/EasterEggs";
 import { About, Contact, Credentials, Experience, Footer, Marquee, Projects, Skills } from "./components/Sections";
 import { Life, Vision } from "./components/Persona";
@@ -69,6 +70,7 @@ export default function App() {
         <Contact toast={toast} />
       </main>
       <Footer />
+      <ChatWidget />
 
       <div className={`toast ${toastMsg ? "is-shown" : ""}`} role="status" aria-live="polite">
         <span className="pulse-dot" /> {toastMsg}

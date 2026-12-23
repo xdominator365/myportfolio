@@ -1,0 +1,61 @@
+# Portfolio chat proxy (Cloudflare Worker)
+
+Streams answers for the "Ask my portfolio" widget from **Cloudflare Workers AI**.
+It costs nothing: there is no API key and no card. On the Workers Free plan, Workers AI
+includes a daily free allowance, and past it requests fail instead of being billed. The
+widget then answers from its offline notes for the rest of the day.
+
+```
+browser ──POST {messages}──▶ Worker ──stream──▶ Workers AI (free)
+        ◀──── SSE {"t": "…"} ────┘
+```
+
+The Worker's knowledge comes from `https://xdominator365.github.io/myportfolio/chat-context.json`,
+which `npm run build` generates from the site's own data. Update the site and the bot
+learns it on the next deploy (cached for 10 minutes), so there's nothing to keep in sync.
+
+## Deploy (about 5 minutes, free)
+
+```bash
+cd serverless/chat-worker
+npm install
+npx wrangler login                          # free Cloudflare account, no card needed
+npx wrangler kv namespace create LIMITS     # optional: durable daily caps → paste id into wrangler.toml
+npx wrangler deploy                         # prints https://portfolio-chat.<you>.workers.dev
+```
+
+Keep the Cloudflare account on the **Free plan**. That is what makes "past the allowance"
+fail instead of bill. The Paid plan would bill overage, so before ever moving to it, bind
+the `LIMITS` KV namespace (above) so the daily caps hold across all Worker instances.
+
+Then in the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables**,
+add `CHAT_ENDPOINT` = the Worker URL, and re-run the deploy workflow. The widget
+switches from offline mode to live answers.
+
+## Guard rails
+
+| Control | Default | Where |
+|---|---|---|
+| Origin allow-list | github.io + localhost | `ALLOWED_ORIGINS` |
+| Question length | 500 chars | `MAX_QUESTION_CHARS` |
+| History sent | last 8 turns | `MAX_TURNS` |
+| Answer length | 512 tokens max | `MAX_TOKENS` |
+| Per visitor (IP) | 20 / day | `PER_IP_DAILY` |
+| Whole site | 500 / day | `GLOBAL_DAILY` |
+| Per browser session | 10 questions | widget |
+
+Nothing is billed, so these limits only share the free daily allowance fairly between
+visitors. Without the `LIMITS` KV namespace the counters are per Worker instance; abuse
+can then use up the day's allowance sooner, and the widget falls back to offline mode
+until it resets (00:00 UTC). It can never cost money.
+
+Model: `MODEL` in `wrangler.toml` (default `@cf/meta/llama-3.1-8b-instruct`, a small model
+available on the free plan). Pick another from the Workers AI model list if you like; check
+that it's available on the Free plan.
+
+## Local dev
+
+```bash
+npm run dev    # http://localhost:8787 (Workers AI runs remotely, so it needs `wrangler login`)
+npm run typecheck
+```
