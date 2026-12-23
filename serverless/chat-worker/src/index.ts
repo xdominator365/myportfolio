@@ -28,7 +28,9 @@ const MAX_QUESTION_CHARS = 500;
 const MAX_TURNS = 8; // last 4 exchanges
 const MAX_TOKENS = 512; // chat answers are short, and it keeps each answer well inside the free allowance
 const CONTEXT_TTL_MS = 10 * 60 * 1000;
-const DEFAULT_MODEL = "@cf/meta/llama-3.1-8b-instruct"; // small, free-plan model; override with MODEL
+// Small model that Cloudflare lists as staying on the Workers Free plan (the
+// earlier Llama 3.1 8B default was retired on 30 May 2026). Override with MODEL.
+const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 
 /* ---------- system prompt ---------- */
 
@@ -138,12 +140,18 @@ export default {
       try {
         const stream = (await env.AI.run(env.MODEL || DEFAULT_MODEL, {
           messages: [{ role: "system", content: system }, ...turns],
-          max_tokens: MAX_TOKENS,
+          max_completion_tokens: MAX_TOKENS,
+          max_tokens: MAX_TOKENS, // older models' name for the same cap
+          // Gemma 4 reasons first by default. That would spend the 512-token cap
+          // before the answer starts, so turn it off: answers here are short lookups.
+          chat_template_kwargs: { enable_thinking: false },
           stream: true,
         } as never)) as unknown as ReadableStream<Uint8Array>;
         // Workers AI streams SSE: data: {"response":"…"} lines (some models send
         // OpenAI-style choices[0].delta.content), ending with data: [DONE].
         const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
+        const visible = hideThinking();
+        let shown = false;
         let buf = "";
         for (;;) {
           const { value, done } = await reader.read();
@@ -157,14 +165,27 @@ export default {
             if (!payload || payload === "[DONE]") continue;
             try {
               const j = JSON.parse(payload);
-              const t = j.response ?? j.choices?.[0]?.delta?.content;
-              if (t) await send({ t });
+              // Only the answer is shown. A separate reasoning field is never read,
+              // and visible() drops any <think>…</think> text inside the answer.
+              const t = visible(j.response ?? j.choices?.[0]?.delta?.content ?? "");
+              if (t) {
+                shown = true;
+                await send({ t });
+              }
             } catch {
               /* partial or non-JSON line: skip */
             }
           }
         }
-        await send({ done: true });
+        const tail = visible.flush();
+        if (tail) {
+          shown = true;
+          await send({ t: tail });
+        }
+        // No answer text at all (only reasoning, or a stream format this parser doesn't
+        // know): treat it as a failure, so the widget answers from its notes instead of
+        // showing an empty bubble.
+        await send(shown ? { done: true } : { error: "busy" });
       } catch (err) {
         // Past the free daily allowance Workers AI returns an error; the widget then
         // answers from its offline knowledge instead.
@@ -182,3 +203,43 @@ export default {
     });
   },
 };
+
+/**
+ * Returns a filter for streamed text that removes <think>…</think> blocks, even
+ * when a tag is split across chunks. Text that might be the start of a tag is
+ * held back until the next chunk shows what it is; call flush() at the end of the
+ * stream to get it back (unless it was inside a <think> block).
+ */
+export function hideThinking(): ((chunk: string) => string) & { flush: () => string } {
+  let inside = false;
+  let held = "";
+  const flush = () => {
+    const rest = inside ? "" : held;
+    held = "";
+    return rest;
+  };
+  const filter = (chunk: string) => {
+    let s = held + chunk;
+    held = "";
+    let out = "";
+    for (;;) {
+      const tag = inside ? "</think>" : "<think>";
+      const at = s.indexOf(tag);
+      if (at >= 0) {
+        if (!inside) out += s.slice(0, at);
+        s = s.slice(at + tag.length);
+        inside = !inside;
+        continue;
+      }
+      // Hold back a tail that could be the first part of the tag.
+      let keep = 0;
+      for (let n = Math.min(tag.length - 1, s.length); n > 0; n--) {
+        if (tag.startsWith(s.slice(s.length - n))) { keep = n; break; }
+      }
+      if (!inside) out += s.slice(0, s.length - keep);
+      held = s.slice(s.length - keep);
+      return out;
+    }
+  };
+  return Object.assign(filter, { flush });
+}
