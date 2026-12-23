@@ -1,11 +1,19 @@
-import { notify } from "../data/content";
+// Visit alerts and contact messages go to Harshit's phone through ntfy.sh. ntfy.sh refuses
+// publishes from web pages (since mid-December 2026), so they go through the chat Worker,
+// which holds the topics and publishes them. Without the Worker, nothing is sent.
+const ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT || "";
+const NOTIFY = ENDPOINT && new URL("/notify", ENDPOINT).href;
 
-const publish = (body) =>
-  fetch(notify.server, {
-    method: "POST",
-    body: JSON.stringify(body),
-    keepalive: true,
-  });
+const publish = (note) =>
+  NOTIFY
+    ? fetch(NOTIFY, {
+        method: "POST",
+        // text/plain keeps it a simple request (no preflight), so keepalive works as the tab closes.
+        headers: { "Content-Type": "text/plain" },
+        body: JSON.stringify(note),
+        keepalive: true,
+      })
+    : Promise.reject(new Error("notify off"));
 
 const isLocal = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 
@@ -32,17 +40,12 @@ const session = safeStorage("sessionStorage");
 
 export async function sendMessage({ name, email, message }) {
   const res = await publish({
-    topic: notify.messagesTopic,
+    kind: "message",
     title: `💬 New message from ${name}`,
     message: `${message}\n\n— ${name}${email ? ` <${email}>` : ""}`,
-    tags: ["envelope"],
-    priority: 4,
-    ...(email && {
-      click: `mailto:${email}?subject=${encodeURIComponent("Re: your message on my portfolio")}`,
-      actions: [{ action: "view", label: "Reply by email", url: `mailto:${email}` }],
-    }),
+    email: email || undefined,
   });
-  if (!res.ok) throw new Error(`ntfy responded ${res.status}`);
+  if (!res.ok) throw new Error(`notify responded ${res.status}`);
 }
 
 /* ---------- visit alerts ---------- */
@@ -107,11 +110,9 @@ export async function trackVisit() {
   ].filter(Boolean);
 
   publish({
-    topic: notify.visitsTopic,
+    kind: "visit",
     title: returning ? "👀 Returning visitor on your portfolio" : "✨ New visitor on your portfolio",
     message: lines.join("\n"),
-    tags: ["eyes"],
-    priority: 2,
     click: location.href.split("?")[0],
   }).catch(() => {});
 }
@@ -119,5 +120,5 @@ export async function trackVisit() {
 /** Fire-and-forget event pings (e.g. résumé downloads). Same session/mute rules as visits. */
 export function trackEvent(title, message = "") {
   if (isLocal() || local.get("hy-me") === "1") return;
-  publish({ topic: notify.visitsTopic, title, message: message || location.href, tags: ["star"], priority: 3 }).catch(() => {});
+  publish({ kind: "event", title, message: message || location.href }).catch(() => {});
 }

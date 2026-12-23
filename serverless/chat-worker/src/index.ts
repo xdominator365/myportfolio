@@ -19,6 +19,9 @@ export interface Env {
   PER_IP_DAILY?: string;
   GLOBAL_DAILY?: string;
   LIMITS?: KVNamespace;
+  NTFY_VISITS?: string;
+  NTFY_MESSAGES?: string;
+  NOTIFY_PER_IP_DAILY?: string;
 }
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -102,12 +105,66 @@ function validate(body: unknown): Turn[] | null {
 
 /* ---------- handler ---------- */
 
+/* ---------- notify: visit alerts and contact messages, relayed to ntfy.sh ---------- */
+
+// ntfy.sh has refused publishes from other websites' pages (any request with an Origin header,
+// HTTP 403 "blocked") since mid-December 2026, so the site sends them here and the Worker,
+// which sends no Origin, publishes them. The browser never learns the topics.
+type Note = { kind: "visit" | "event" | "message"; title: string; message: string; email?: string; click?: string };
+
+function validNote(body: unknown): Note | null {
+  const b = body as Partial<Note> | null;
+  if (!b || !["visit", "event", "message"].includes(b.kind as string)) return null;
+  if (typeof b.title !== "string" || typeof b.message !== "string") return null;
+  const title = b.title.trim().slice(0, 120);
+  const message = b.message.trim().slice(0, 2000);
+  if (!title || !message) return null;
+  const email = typeof b.email === "string" && /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(b.email.trim()) ? b.email.trim() : undefined;
+  const click = typeof b.click === "string" && /^https:\/\/xdominator365\.github\.io\//.test(b.click) ? b.click : undefined;
+  return { kind: b.kind as Note["kind"], title, message, email, click };
+}
+
+async function relay(req: Request, env: Env, headers: Record<string, string>): Promise<Response> {
+  let note: Note | null = null;
+  try {
+    note = validNote(await req.json());
+  } catch {
+    /* fall through */
+  }
+  if (!note) return json(400, { error: "invalid note" }, headers);
+  const topic = note.kind === "message" ? env.NTFY_MESSAGES : env.NTFY_VISITS;
+  if (!topic) return json(503, { error: "notify off" }, headers);
+
+  const day = new Date().toISOString().slice(0, 10);
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  if ((await bump(env, `n:${ip}:${day}`)) > Number(env.NOTIFY_PER_IP_DAILY || 30)) {
+    return json(429, { error: "daily limit reached" }, headers);
+  }
+
+  const style = {
+    visit: { tags: ["eyes"], priority: 2 },
+    event: { tags: ["star"], priority: 3 },
+    message: { tags: ["envelope"], priority: 4 },
+  }[note.kind];
+  const reply = note.email && {
+    click: `mailto:${note.email}?subject=${encodeURIComponent("Re: your message on my portfolio")}`,
+    actions: [{ action: "view", label: "Reply by email", url: `mailto:${note.email}` }],
+  };
+  const res = await fetch("https://ntfy.sh/", {
+    method: "POST",
+    body: JSON.stringify({ topic, title: note.title, message: note.message, ...style, ...(note.click && { click: note.click }), ...reply }),
+  }).catch(() => null);
+  if (!res?.ok) return json(502, { error: `ntfy ${res?.status ?? "unreachable"}` }, headers);
+  return json(200, { ok: true }, headers);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const headers = cors(req.headers.get("Origin"), env);
     if (!headers) return json(403, { error: "origin not allowed" });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (req.method !== "POST") return json(405, { error: "POST only" }, headers);
+    if (new URL(req.url).pathname === "/notify") return relay(req, env, headers);
 
     let turns: Turn[] | null = null;
     try {
