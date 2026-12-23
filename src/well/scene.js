@@ -226,7 +226,26 @@ export function createWell(canvas, { onPick } = {}) {
   const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 }, uSwarm: { value: 0 } };
   let pickedAt = -1;
   const SWARM_MS = 3200;
-  let swarmGoal = 0, swarmFrom = 0, swarmAt = -1e9;
+  let swarmGoal = 0, swarmFrom = 0, swarmAt = -1e9, swarmMs = SWARM_MS, waiting = null;
+  // Reduced motion: the letters appear and go without the flight.
+  const fly = (goal) => {
+    swarmFrom = flameUniforms.uSwarm.value;
+    swarmGoal = goal;
+    swarmAt = performance.now();
+    swarmMs = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : goal ? SWARM_MS : SWARM_MS * 0.5;
+  };
+  // Where each flame goes: the letters of `text`, in view space, above the water's words.
+  const lay = (text) => {
+    const spots = letterSpots(text, lamps.length);
+    const dist = 14;
+    const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist;
+    const halfW = halfH * camera.aspect;
+    const width = Math.min(halfW * 1.5, halfH * 0.5 * text.length);
+    spots.forEach(([x, y], i) => {
+      swarmTo.set([(x - 0.5) * width, (0.5 - y) * width * spots.aspect + halfH * 0.42, -dist], i * 3);
+    });
+    flameGeo.attributes.aTo.needsUpdate = true;
+  };
   const flames = new THREE.Points(
     flameGeo,
     new THREE.ShaderMaterial({
@@ -409,23 +428,22 @@ export function createWell(canvas, { onPick } = {}) {
      * in front of the camera. swarm(null) sends them home. Returns how long the flight takes.
      */
     swarm(text) {
-      swarmGoal = text ? 1 : 0;
-      swarmFrom = flameUniforms.uSwarm.value;
-      swarmAt = performance.now();
-      if (!text) return SWARM_MS;
-      const spots = letterSpots(text, lamps.length);
-      const dist = 14;
-      const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist;
-      const halfW = halfH * camera.aspect;
-      const width = Math.min(halfW * 1.4, halfH * 0.5 * text.length);
-      spots.forEach(([x, y], i) => {
-        swarmTo.set([(x - 0.5) * width, (0.5 - y) * width * spots.aspect + halfH * 0.3, -dist], i * 3);
-      });
-      flameGeo.attributes.aTo.needsUpdate = true;
-      return SWARM_MS;
+      if (!text) {
+        waiting = null;
+        if (swarmGoal !== 0) fly(0);
+        return;
+      }
+      // Already spelling something: fly home first, then spell the new answer.
+      if (flameUniforms.uSwarm.value > 0.001 || swarmGoal === 1) {
+        waiting = text;
+        if (swarmGoal !== 0) fly(0);
+        return;
+      }
+      lay(text);
+      fly(1);
     },
     /** True while flames are in flight, so the caller keeps drawing. */
-    busy: () => performance.now() - swarmAt < SWARM_MS + 100,
+    busy: () => waiting !== null || performance.now() - swarmAt < swarmMs + 100,
     /** Light these days' lamps, in this order. An empty list puts them out. */
     pick(list) {
       const v = flameUniforms.uPick.value;
@@ -435,8 +453,13 @@ export function createWell(canvas, { onPick } = {}) {
     render(state, time) {
       shared.uTime.value = time;
       flameUniforms.uPickAge.value = pickedAt < 0 ? 99 : (performance.now() - pickedAt) / 1000;
-      const k = Math.min((performance.now() - swarmAt) / SWARM_MS, 1);
+      const k = Math.min((performance.now() - swarmAt) / swarmMs, 1);
       flameUniforms.uSwarm.value = swarmFrom + (swarmGoal - swarmFrom) * k;
+      if (waiting && k >= 1 && swarmGoal === 0) {
+        lay(waiting);
+        waiting = null;
+        fly(1);
+      }
       // Before the descent the finished year is alight. It goes dark as you enter, and you light it again.
       const lit = state.dive < 1 && state.day < 1 ? mix(366, 0, smooth(0.25, 0.95, state.dive)) : state.day;
       shared.uDay.value = state.lift > 0 ? 366 : lit;

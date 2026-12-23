@@ -4,10 +4,20 @@ import { delhiClock, hours, sunOverDelhi } from "./sun";
 import { TOTAL } from "./geometry";
 import AskWell from "./AskWell";
 import { headline } from "./ask";
-import { ASK } from "./variant";
 
 const PX_PER_DAY = 22;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Following the light to a section: bring it into view and let it glow for a moment.
+const visitSection = (id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: reduced() ? "instant" : "smooth", block: "start" });
+  el.classList.remove("lamp-lit");
+  void el.offsetWidth;
+  el.classList.add("lamp-lit");
+  setTimeout(() => el.classList.remove("lamp-lit"), 4000);
+};
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 const longDate = (iso) =>
@@ -58,6 +68,7 @@ export default function Well({ onFilm, onVisible }) {
       t.lift = clamp((y - end - vh * 0.15) / (vh * 1.1), 0, 1);
       setDay(clamp(Math.ceil(t.day), 1, TOTAL));
       setStage(t.dive < 0.85 ? "rim" : t.lift > 0.25 ? "water" : "steps");
+      if (t.lift < 0.2) well.current?.swarm?.(null);
       loop();
     };
 
@@ -269,20 +280,23 @@ export default function Well({ onFilm, onVisible }) {
           <p>The well goes on below the water. Those steps are not built yet.</p>
           <AskWell
             onLight={(list) => {
-              if (ASK === "swarm") well.current?.swarm?.(null);
+              well.current?.swarm?.(null);
               well.current?.pick?.(list);
               glowUntil.current = performance.now() + list.length * 450 + 2500;
               well.current?.wake?.();
             }}
-            onAnswer={ASK === "swarm" ? ({ text, days, section }) => {
+            onAnswer={({ text, days, section }) => {
               well.current?.swarm?.(headline(text, days, section));
               well.current?.wake?.();
-            } : undefined}
+            }}
             onVisit={(n) => {
               well.current?.swarm?.(null);
               goTo(n, true);
             }}
-            onSection={(id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? "instant" : "smooth" })}
+            onSection={(id) => {
+              well.current?.swarm?.(null);
+              visitSection(id);
+            }}
           />
         </div>
       </div>

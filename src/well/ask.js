@@ -151,7 +151,8 @@ export function answerFromRecord(picked, section) {
 const PLACES = { work: "BDO INDIA", built: "MYDHIRA", record: "B.TECH", films: "FILMS", lines: "KEEP GOING", day: "THE ROUTINE", dominator: "YOURSELF", contact: "SAY HI" };
 export function headline(answer, cited, section) {
   if (/doesn.?t hold|don.?t know|not in (the|this)|no information/i.test(answer)) return "?";
-  const amount = answer.match(/\b(\d{2,4})\s?(kg|days)\b/i);
+  // A weight or a count of days, but not "365 days", which every answer could say.
+  const amount = [...answer.matchAll(/\b(\d{2,4})\s?(kg|days)\b/gi)].find((m) => !(m[1] === "365" && /days/i.test(m[2])));
   if (amount) return `${amount[1]} ${amount[2].toUpperCase()}`;
   if (cited.length === 1) return `DAY ${cited[0]}`;
   if (cited.length > 1) return `${cited.length} DAYS`;
