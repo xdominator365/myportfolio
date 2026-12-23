@@ -54,7 +54,11 @@ ${facts.map((f) => `## ${f.topic}\n${f.text}`).join("\n\n")}
 
 /* ---------- "Ask the well" (the Dominator's version) ---------- */
 
-type WellRecord = { days: [number, string, string][]; chapters: { from: number; note: string }[] };
+type WellRecord = {
+  days: [number, string, string][];
+  chapters: { from: number; note: string }[];
+  sections?: { id: string; title: string; text: string }[];
+};
 let well: { data: WellRecord; at: number } | null = null;
 const MAX_WELL_DAYS = 12;
 const WELL_TOKENS = 220; // an echo, not an essay
@@ -86,11 +90,15 @@ function wellPrompt(base: string, rec: WellRecord, picked: number[]): string {
     .map((d) => `Day ${d![0]} (${d![1]}): ${d![2] || "a video, no words posted that day"}`);
   return `${base}
 
-This visitor is at the bottom of the stepwell in the Dominator's version of the site, asking about Harshit's 365 Days Consistency Challenge. Each step of the well is one day. Answer from the challenge notes and the days below, plus the facts above. One to three short sentences. When you rely on a day, name it exactly as "Day N" so its step can light up. If the notes and days don't answer the question, say the well doesn't hold that.
+This visitor is in the Dominator's version of the site: a stepwell where each step is one day of Harshit's 365 Days Consistency Challenge, followed by the sections of the page below. They may ask about the challenge, training, the videos, his work, studies, projects or anything else on the page. Answer from the challenge notes, the page sections and the days below, plus the facts above. One to three short sentences. When you rely on a day, name it exactly as "Day N" so its step can light up. If none of this answers the question, say the well doesn't hold that.
 
 <challenge_notes>
 ${rec.chapters.map((c) => `From day ${c.from}: ${c.note}`).join("\n")}
 </challenge_notes>
+
+<page_sections>
+${(rec.sections || []).map((s) => `## ${s.title}\n${s.text.slice(0, 1800)}`).join("\n\n")}
+</page_sections>
 
 <days_found_for_this_question>
 ${lines.join("\n") || "(none matched)"}

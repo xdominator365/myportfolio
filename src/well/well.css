@@ -127,7 +127,43 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
 .ask-days button:hover { background: var(--color-accent); color: var(--color-accent-ink); }
 .ask-days button:hover small { color: var(--color-accent-ink); }
 
+/* ---------- the lamp you carry ---------- */
+.nav-lamp { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md) 0 var(--space-sm); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.nav-lamp::before { content: ""; width: 9px; height: 13px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 50% 70%, var(--color-lime) 0 22%, var(--color-accent) 55%, var(--color-stone-3)); box-shadow: 0 0 10px 2px color-mix(in oklab, var(--color-accent), transparent 45%); animation: lamp-flicker 2.4s var(--ease-in-out) infinite alternate; }
+.nav-lamp:hover { background: var(--color-accent); color: var(--color-accent-ink); }
+.nav-lamp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.nav-lamp-small { display: none; }
+@keyframes lamp-flicker { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 0.82; transform: scale(0.94, 1.04); } 100% { opacity: 0.95; transform: scale(1.03, 0.97); } }
+
+.lamp { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--color-ink); overflow: hidden auto; }
+.lamp::backdrop { background: var(--color-veil); backdrop-filter: blur(8px); }
+.lamp[open] { background: var(--color-veil); }
+.lamp[open] { animation: lamp-in var(--dur-long) var(--ease-out); }
+@keyframes lamp-in { from { opacity: 0; } to { opacity: 1; } }
+.lamp-light { position: fixed; left: 50%; top: -30vmin; width: 140vmin; height: 110vmin; margin-left: -70vmin; background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent), transparent 72%), color-mix(in oklab, var(--color-stone), transparent 88%) 45%, transparent 75%); pointer-events: none; animation: lamp-flicker 3.2s var(--ease-in-out) infinite alternate; }
+.lamp.is-listening .lamp-light { animation-duration: 0.9s; }
+.lamp-body { position: relative; width: min(46rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding: max(14vh, var(--space-3xl)) 0 var(--space-2xl); }
+.lamp label { display: block; font-size: var(--text-sm); color: var(--color-ink-2); margin-bottom: var(--space-xs); }
+.lamp input { width: 100%; padding: var(--space-xs) 0; border: 0; border-bottom: 1px solid var(--color-accent); border-radius: 0; background: transparent; color: var(--color-ink); font-family: var(--font-display); font-size: var(--text-section); line-height: 1.15; caret-color: var(--color-accent); }
+.lamp input:focus-visible { outline: none; border-bottom-width: 2px; }
+.lamp-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); margin-top: var(--space-lg); }
+.lamp-actions .btn:disabled { opacity: 0.55; cursor: default; }
+.lamp .btn-quiet { background: transparent; color: var(--color-ink-2); text-decoration: underline; text-underline-offset: 0.3em; }
+.lamp-try { list-style: none; padding: 0; margin: var(--space-2xl) 0 0; display: grid; gap: var(--space-xs); }
+.lamp-try button { padding: var(--space-2xs) 0; border: 0; background: none; color: var(--color-ink-2); font: inherit; font-family: var(--font-display); font-size: var(--text-lead); text-align: left; cursor: pointer; }
+.lamp-try button:hover { color: var(--color-accent); }
+.lamp-try button:focus-visible, .lamp .btn-quiet:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.lamp-asked { margin-top: var(--space-2xl); font-size: var(--text-sm); color: var(--color-muted); }
+.lamp .ask-echo { margin-top: var(--space-sm); }
+.lamp .ask-answer { font-size: var(--text-2xl); line-height: 1.3; color: var(--color-ink); text-shadow: 0 0 18px color-mix(in oklab, var(--color-accent), transparent 55%), 0 0 2px color-mix(in oklab, var(--color-accent), transparent 70%); }
+.lamp .ask-wait { margin-top: var(--space-sm); }
+
+/* A section the light leads to glows for a moment. */
+.lamp-lit { animation: lamp-lit 4s var(--ease-out); }
+@keyframes lamp-lit { 0% { box-shadow: inset 0 0 0 0 transparent; } 15% { box-shadow: inset 0 0 120px 10px color-mix(in oklab, var(--color-accent), transparent 55%); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+
 @media (prefers-reduced-motion: reduce) {
+  .nav-lamp::before, .lamp-light, .lamp[open], .lamp-lit { animation: none; }
   .ask-sink, .ask-ripple { display: none; }
   .ask-answer span, .ask-wait { animation: none; opacity: 1; }
 }
@@ -227,6 +263,7 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
 
 /* ---------- smaller screens ---------- */
 @media (max-width: 60rem) {
+  .nav-lamp-small { display: inline-flex; margin-inline-start: auto; }
   .nav nav { display: none; }
   .nav details { display: block; }
   .head-row, .job, .record-grid, .contact-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }

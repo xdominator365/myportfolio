@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Well from "./Well";
+import Lamp from "./Lamp";
 import { Built, Contact, Films, Letter, Lines, OneDay, Record, Self, Work } from "./Sections";
 import { letter } from "./life";
 import { trackVisit } from "../lib/notify";
@@ -19,6 +20,21 @@ const links = [
   ["#contact", "Contact"],
 ];
 
+const lamp = () => window.dispatchEvent(new Event("well:lamp"));
+
+// Following the light: walk the well to a day, or bring a section into view and light it.
+const visitDay = (n) => window.dispatchEvent(new CustomEvent("well:goto", { detail: n }));
+const visitSection = (id) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: still ? "instant" : "smooth", block: "start" });
+  el.classList.remove("lamp-lit");
+  void el.offsetWidth;
+  el.classList.add("lamp-lit");
+  setTimeout(() => el.classList.remove("lamp-lit"), 4000);
+};
+
 function Nav({ over }) {
   const menu = useRef(null);
   return (
@@ -26,8 +42,10 @@ function Nav({ over }) {
       <a className="wordmark" href="#well">Harshit Yadav</a>
       <nav aria-label="Sections">
         {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+        <button type="button" className="nav-lamp" onClick={lamp}>Ask the well</button>
         <a className="nav-switch" href={original}>Original site</a>
       </nav>
+      <button type="button" className="nav-lamp nav-lamp-small" onClick={lamp}>Ask</button>
       <details ref={menu} onClick={(e) => e.target.closest("a") && (menu.current.open = false)}>
         <summary>Sections</summary>
         <div>
@@ -68,6 +86,7 @@ export default function App() {
         <Letter />
       </main>
       <Contact />
+      <Lamp onVisit={visitDay} onSection={visitSection} />
       <dialog ref={dialog} className="film" aria-label={film?.label} onClose={() => setFilm(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
         {film && (
           <>

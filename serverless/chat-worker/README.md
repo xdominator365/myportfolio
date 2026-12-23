@@ -46,10 +46,12 @@ switches from offline mode to live answers.
 
 ## "Ask the well" (the Dominator's version)
 
-The same Worker answers the question box at the bottom of the stepwell. The browser sends
+The same Worker answers the well: the question box at the bottom of the stepwell, and the
+lamp ("Ask the well" in the top bar), which can be asked from anywhere on that page. The browser sends
 `{"mode":"well","days":[126,127],"messages":[…]}`, with up to 12 day numbers it found in the
 record. The Worker reads those days from `well-days.json` (the build writes it beside
-`chat-context.json`), so a visitor can't hand the AI made-up days. Well answers are capped at
+`chat-context.json`, along with the words of each section of the page, rendered from the real
+components), so a visitor can't hand the AI made-up days or text. Well answers are capped at
 220 tokens. Both features share the same free daily allowance and limits. After pulling this
 change, run `npx wrangler deploy` once so the live Worker knows the well mode; until then the
 well answers from the record without the AI.

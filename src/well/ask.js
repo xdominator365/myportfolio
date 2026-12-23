@@ -1,5 +1,5 @@
 // "Ask the well": find the days that answer a question, then ask the AI about them.
-import { chapters, days } from "./life";
+import { chapters, days, troubles } from "./life";
 
 export const ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT || "";
 const MAX_DAYS = 12;
@@ -13,11 +13,30 @@ const ALSO = { lift: "kg", lifted: "kg", weight: "kg", strongest: "kg", strong: 
 
 const words = (s) => s.toLowerCase().normalize("NFKD").match(/[a-z0-9]+/g) || [];
 
+// The page's own "Take one of my days" list: a feeling, and the days Harshit picked for it.
+const FEELINGS = [
+  [/(can.?t|cannot|hard to|struggle to) (start|begin|get started)|\b(lazy|procrastinat\w*)/, "I can’t start"],
+  [/\b(quit|quitting|give up|giving up|stop|stopping)\b/, "I want to quit"],
+  [/\b(afraid|fear|scared|nervous|anxious)\b/, "I’m afraid"],
+  [/\b(fail|failed|failure|failing|mistake)\w*/, "I failed"],
+  [/\b(bor(ed|ing)|dull|same thing)\b/, "It’s boring"],
+  [/\b(slow|results|progress|patience|patient)\b/, "It’s too slow"],
+  [/\b(distract\w*|focus|social media)\b/, "I’m distracted"],
+];
+/** The page's "Take one of my days" feeling a question is about, if any. */
+export const feelingIn = (q) => {
+  const hit = FEELINGS.find(([re]) => re.test(q.toLowerCase()));
+  return hit ? troubles.find((t) => t.ask === hit[1]) : null;
+};
+
 /** The days (numbers, best first) that hold something about the question. */
 export function findDays(question) {
   const q = question.toLowerCase();
   const score = new Map();
   const add = (n, s) => n >= 1 && n <= days.length && score.set(n, (score.get(n) || 0) + s);
+
+  const feeling = feelingIn(q);
+  feeling?.days.forEach((n, i) => add(n, 20 - i));
 
   // "day 126", "day 1"
   for (const m of q.matchAll(/day\s*#?\s*(\d{1,3})/g)) add(+m[1], 100);
@@ -95,9 +114,32 @@ export async function askWell(question, picked, onText, signal) {
   if (!any) throw new Error("silent");
 }
 
+/* ---------- the page's sections, for "follow the light" ---------- */
+
+let record = null;
+/** The record the build publishes (days, chapter notes, each section's words). */
+export const loadRecord = () =>
+  (record ??= fetch(`${import.meta.env.BASE_URL}well-days.json`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null));
+
+/** The section of the page that best matches a question, or null. */
+export function findSection(text, sections = []) {
+  const terms = [...new Set(words(text).filter((w) => w.length > 3 && !STOP.has(w)).flatMap((w) => [w, ALSO[w]].filter(Boolean)))];
+  let best = null;
+  for (const s of sections) {
+    const title = new Set(words(s.title));
+    const body = new Set(words(s.text));
+    const score = terms.reduce((n, t) => n + (title.has(t) ? 3 : 0) + (body.has(t) ? 1 : 0), 0);
+    if (score >= 2 && (!best || score > best.score)) best = { id: s.id, title: s.title, score };
+  }
+  return best && { id: best.id, title: best.title };
+}
+
 /** What the well says when the AI can't answer: the record itself. */
-export function answerFromRecord(picked) {
-  if (!picked.length) return { text: "The well has nothing on that. It only holds the 365 days: what was posted, and what was written.", days: [] };
+export function answerFromRecord(picked, section) {
+  if (!picked.length && section) return { text: `The page holds that under “${section.title}”. Follow the light to read it.`, days: [] };
+  if (!picked.length) return { text: "The well has nothing on that. It only holds what this page holds: the 365 days, the work, and the rest below.", days: [] };
   const shown = picked.slice(0, 3).map((n) => days[n - 1]);
   const lines = shown.map((d) => `Day ${d.n}: ${d.line ? `“${d.line}”` : "a video, no words that day."}`);
   const more = picked.length > 3 ? ` ${picked.length - 3} more ${picked.length - 3 === 1 ? "day is" : "days are"} lit above you.` : "";

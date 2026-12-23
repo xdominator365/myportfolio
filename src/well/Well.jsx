@@ -148,6 +148,25 @@ export default function Well({ onFilm, onVisible }) {
     return () => clearInterval(id);
   }, [hour]);
 
+  // The lamp, asked from anywhere on the page, lights days and walks the well to them.
+  useEffect(() => {
+    const light = (e) => {
+      well.current?.pick?.(e.detail);
+      glowUntil.current = performance.now() + e.detail.length * 450 + 2500;
+      well.current?.wake?.();
+    };
+    const visit = (e) => {
+      light({ detail: [e.detail] });
+      goTo(e.detail, true);
+    };
+    window.addEventListener("well:light", light);
+    window.addEventListener("well:goto", visit);
+    return () => {
+      window.removeEventListener("well:light", light);
+      window.removeEventListener("well:goto", visit);
+    };
+  }, [goTo]);
+
   useEffect(() => {
     still.current = paused;
     well.current?.wake?.();
@@ -238,6 +257,7 @@ export default function Well({ onFilm, onVisible }) {
               well.current?.wake?.();
             }}
             onVisit={(n) => goTo(n, true)}
+            onSection={(id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? "instant" : "smooth" })}
           />
         </div>
       </div>
