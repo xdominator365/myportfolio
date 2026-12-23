@@ -108,6 +108,40 @@ function waterShader(shared) {
   };
 }
 
+// Points inside the letters of `text`, as [x, y] from 0 to 1 across its width, one per flame.
+function letterSpots(text, count) {
+  const c = document.createElement("canvas");
+  const g = c.getContext("2d");
+  const size = 160;
+  g.font = `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  const w = Math.ceil(g.measureText(text).width) + 20;
+  c.width = w;
+  c.height = Math.round(size * 1.1);
+  g.font = `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  g.textBaseline = "middle";
+  g.fillText(text, 10, c.height / 2);
+  const data = g.getImageData(0, 0, c.width, c.height).data;
+  // An even grid over the letters, spaced so there are about as many spots as flames.
+  const grid = (step) => {
+    const out = [];
+    for (let y = 0; y < c.height; y += step) for (let x = 0; x < c.width; x += step) if (data[(Math.round(y) * c.width + Math.round(x)) * 4 + 3] > 140) out.push([x / c.width, y / c.height]);
+    return out;
+  };
+  const rough = grid(2).length;
+  let inside = grid(Math.max(1, 2 * Math.sqrt(rough / count) * 0.95));
+  // Thin it evenly (never by raster order, which leaves diagonal streaks) to one spot per flame.
+  inside = inside.map((p, i) => [p, (i * 2654435761) % 4294967296]).sort((a, b) => a[1] - b[1]).map(([p]) => p);
+  const spots = [];
+  for (let i = 0; i < count; i++) spots.push(inside.length ? inside[i % inside.length] : [0.5, 0.5]);
+  // Shuffle, so neighbouring days don't land next to each other: they swarm, not slide.
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = (i * 2654435761) % (i + 1);
+    [spots[i], spots[j]] = [spots[j], spots[i]];
+  }
+  spots.aspect = c.height / c.width;
+  return spots;
+}
+
 const flameTexture = () => {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
@@ -181,10 +215,18 @@ export function createWell(canvas, { onPick } = {}) {
   const flameGeo = new THREE.BufferGeometry();
   flameGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   flameGeo.setAttribute("aDay", new THREE.BufferAttribute(ld, 1));
+  // "The year spells it": where each flame flies to, and a little delay so they don't move as one.
+  const swarmTo = new Float32Array(lamps.length * 3);
+  const swarmLag = new Float32Array(lamps.length);
+  for (let i = 0; i < lamps.length; i++) swarmLag[i] = ((i * 7919) % 1000) / 1000;
+  flameGeo.setAttribute("aTo", new THREE.BufferAttribute(swarmTo, 3));
+  flameGeo.setAttribute("aLag", new THREE.BufferAttribute(swarmLag, 1));
   // "Ask the well": up to 12 days whose lamps blaze, one after another (-1 = unused).
   const PICKS = 12;
-  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 } };
+  const flameUniforms = { ...shared, uMap: { value: flameTexture() }, uPx: { value: 1 }, uPick: { value: new Array(PICKS).fill(-1) }, uPickAge: { value: 99 }, uSwarm: { value: 0 } };
   let pickedAt = -1;
+  const SWARM_MS = 3200;
+  let swarmGoal = 0, swarmFrom = 0, swarmAt = -1e9;
   const flames = new THREE.Points(
     flameGeo,
     new THREE.ShaderMaterial({
@@ -193,7 +235,7 @@ export function createWell(canvas, { onPick } = {}) {
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       vertexShader: /* glsl */ `
-        attribute float aDay; uniform float uDay, uTime, uPx, uLamp, uPick[${PICKS}], uPickAge; varying float vOn, vPick;
+        attribute float aDay, aLag; attribute vec3 aTo; uniform float uDay, uTime, uPx, uLamp, uPick[${PICKS}], uPickAge, uSwarm; varying float vOn, vPick;
         void main(){
           float on = smoothstep(aDay - .6, aDay + .4, uDay);
           float near = 1. + 1.6 * exp(-abs(uDay - aDay) * .9) * step(.5, uDay) * step(uDay, 364.4);
@@ -207,13 +249,20 @@ export function createWell(canvas, { onPick } = {}) {
           on = max(on * mix(1., .18, asking), step(.01, pick));
           near *= 1. + 4.2 * pick + .35 * pick * sin(uTime * 3. + aDay);
           vPick = pick;
+          // Swarm: each flame leaves its step, loops out, and settles into a letter.
+          float s = smoothstep(aLag * .45, aLag * .45 + .55, uSwarm);
+          float arc = sin(s * 3.14159);
+          vec3 drift = vec3(sin(aLag * 40. + uTime), cos(aLag * 31. + uTime * .8), sin(aLag * 23.)) * 2.6 * arc;
+          on = mix(on, 1., s);
           float flick = .9 + .1 * sin(uTime * 7. + aDay * 1.7) * sin(uTime * 4.3 + aDay);
-          vec4 mv = modelViewMatrix * vec4(position, 1.);
+          // The letters are laid out in view space, so they stay level however the camera turns.
+          vec4 mv = mix(modelViewMatrix * vec4(position, 1.), vec4(aTo, 1.), s) + vec4(drift, 0.);
           vOn = on * mix(.45, 1., uLamp);
           gl_PointSize = max(max(uPx * 1.25 * near * flick / -mv.z, 3.2 * near), 34. * clamp(pick, 0., 1.)) * step(.001, on);
+          gl_PointSize = mix(gl_PointSize, uPx * (.028 + .03 * pick) * flick, s);
           gl_Position = projectionMatrix * mv;
           // An answer's lamps shine through the stone, so you can see where in the year they are.
-          if (pick > .01) gl_Position.z = -gl_Position.w * .999;
+          if (pick > .01 || s > .6) gl_Position.z = -gl_Position.w * .999;
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D uMap; varying float vOn, vPick;
@@ -355,6 +404,28 @@ export function createWell(canvas, { onPick } = {}) {
   return {
     setSun,
     resize,
+    /**
+     * The year spells it: every flame flies off its step into the letters of `text`, laid out
+     * in front of the camera. swarm(null) sends them home. Returns how long the flight takes.
+     */
+    swarm(text) {
+      swarmGoal = text ? 1 : 0;
+      swarmFrom = flameUniforms.uSwarm.value;
+      swarmAt = performance.now();
+      if (!text) return SWARM_MS;
+      const spots = letterSpots(text, lamps.length);
+      const dist = 14;
+      const halfH = Math.tan((camera.fov * Math.PI) / 360) * dist;
+      const halfW = halfH * camera.aspect;
+      const width = Math.min(halfW * 1.4, halfH * 0.5 * text.length);
+      spots.forEach(([x, y], i) => {
+        swarmTo.set([(x - 0.5) * width, (0.5 - y) * width * spots.aspect + halfH * 0.3, -dist], i * 3);
+      });
+      flameGeo.attributes.aTo.needsUpdate = true;
+      return SWARM_MS;
+    },
+    /** True while flames are in flight, so the caller keeps drawing. */
+    busy: () => performance.now() - swarmAt < SWARM_MS + 100,
     /** Light these days' lamps, in this order. An empty list puts them out. */
     pick(list) {
       const v = flameUniforms.uPick.value;
@@ -364,6 +435,8 @@ export function createWell(canvas, { onPick } = {}) {
     render(state, time) {
       shared.uTime.value = time;
       flameUniforms.uPickAge.value = pickedAt < 0 ? 99 : (performance.now() - pickedAt) / 1000;
+      const k = Math.min((performance.now() - swarmAt) / SWARM_MS, 1);
+      flameUniforms.uSwarm.value = swarmFrom + (swarmGoal - swarmFrom) * k;
       // Before the descent the finished year is alight. It goes dark as you enter, and you light it again.
       const lit = state.dive < 1 && state.day < 1 ? mix(366, 0, smooth(0.25, 0.95, state.dive)) : state.day;
       shared.uDay.value = state.lift > 0 ? 366 : lit;

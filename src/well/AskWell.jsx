@@ -4,9 +4,9 @@ import useAsk from "./useAsk";
 
 // Ask the well, at the water: the question sinks, the days that answer it blaze above,
 // and the answer rises back up.
-export default function AskWell({ onLight, onVisit, onSection }) {
+export default function AskWell({ onLight, onAnswer, onVisit, onSection }) {
   const [question, setQuestion] = useState("");
-  const a = useAsk({ onLight });
+  const a = useAsk({ onLight, onAnswer });
 
   const submit = async (e) => {
     e.preventDefault();

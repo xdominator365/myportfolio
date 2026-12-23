@@ -3,6 +3,8 @@ import { chapters, days } from "./life";
 import { delhiClock, hours, sunOverDelhi } from "./sun";
 import { TOTAL } from "./geometry";
 import AskWell from "./AskWell";
+import { headline } from "./ask";
+import { ASK } from "./variant";
 
 const PX_PER_DAY = 22;
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -85,7 +87,7 @@ export default function Well({ onFilm, onVisible }) {
             w.render(now, time);
             drawn = t;
           }
-          const glowing = t < glowUntil.current;
+          const glowing = t < glowUntil.current || w.busy();
           if (glowing && !moving) {
             w.render(now, time);
             drawn = t;
@@ -159,13 +161,28 @@ export default function Well({ onFilm, onVisible }) {
       light({ detail: [e.detail] });
       goTo(e.detail, true);
     };
+    const swarm = (e) => {
+      well.current?.swarm?.(e.detail);
+      well.current?.wake?.();
+    };
+    // Dive: from anywhere on the page, all the way down to the water, then the question.
+    const dive = () => {
+      const { vh, end } = measure();
+      window.scrollTo({ top: end + vh * 1.3, behavior: reduced() ? "instant" : "smooth" });
+      const ready = () => (Math.abs(window.scrollY - (end + vh * 1.3)) < 4 || reduced() ? document.getElementById("ask-q")?.focus({ preventScroll: true }) : setTimeout(ready, 150));
+      setTimeout(ready, 300);
+    };
+    window.addEventListener("well:dive", dive);
+    window.addEventListener("well:swarm", swarm);
     window.addEventListener("well:light", light);
     window.addEventListener("well:goto", visit);
     return () => {
       window.removeEventListener("well:light", light);
+      window.removeEventListener("well:swarm", swarm);
+      window.removeEventListener("well:dive", dive);
       window.removeEventListener("well:goto", visit);
     };
-  }, [goTo]);
+  }, [goTo, measure]);
 
   useEffect(() => {
     still.current = paused;
@@ -252,11 +269,19 @@ export default function Well({ onFilm, onVisible }) {
           <p>The well goes on below the water. Those steps are not built yet.</p>
           <AskWell
             onLight={(list) => {
+              if (ASK === "swarm") well.current?.swarm?.(null);
               well.current?.pick?.(list);
               glowUntil.current = performance.now() + list.length * 450 + 2500;
               well.current?.wake?.();
             }}
-            onVisit={(n) => goTo(n, true)}
+            onAnswer={ASK === "swarm" ? ({ text, days, section }) => {
+              well.current?.swarm?.(headline(text, days, section));
+              well.current?.wake?.();
+            } : undefined}
+            onVisit={(n) => {
+              well.current?.swarm?.(null);
+              goTo(n, true);
+            }}
             onSection={(id) => document.getElementById(id)?.scrollIntoView({ behavior: reduced() ? "instant" : "smooth" })}
           />
         </div>

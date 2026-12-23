@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Well from "./Well";
 import Lamp from "./Lamp";
+import Lift from "./Lift";
+import Shout from "./Shout";
+import { ASK } from "./variant";
 import { Built, Contact, Films, Letter, Lines, OneDay, Record, Self, Work } from "./Sections";
 import { letter } from "./life";
 import { trackVisit } from "../lib/notify";
@@ -20,7 +23,8 @@ const links = [
   ["#contact", "Contact"],
 ];
 
-const lamp = () => window.dispatchEvent(new Event("well:lamp"));
+// The swarm happens in the well itself, so asking from anywhere dives you down to the water.
+const lamp = () => window.dispatchEvent(new Event(ASK === "swarm" ? "well:dive" : "well:lamp"));
 
 // Following the light: walk the well to a day, or bring a section into view and light it.
 const visitDay = (n) => window.dispatchEvent(new CustomEvent("well:goto", { detail: n }));
@@ -86,7 +90,9 @@ export default function App() {
         <Letter />
       </main>
       <Contact />
-      <Lamp onVisit={visitDay} onSection={visitSection} />
+      {ASK === "lamp" && <Lamp onVisit={visitDay} onSection={visitSection} />}
+      {ASK === "lift" && <Lift onVisit={visitDay} onSection={visitSection} />}
+      {ASK === "shout" && <Shout onVisit={visitDay} onSection={visitSection} />}
       <dialog ref={dialog} className="film" aria-label={film?.label} onClose={() => setFilm(null)} onClick={(e) => e.target === dialog.current && dialog.current.close()}>
         {film && (
           <>

@@ -9,7 +9,7 @@ const used = () => Number(sessionStorage.getItem("hy-well-n") || 0);
  * section that answer it, lights them (onLight), asks the AI, and falls back to the
  * record when the AI can't answer.
  */
-export default function useAsk({ onLight } = {}) {
+export default function useAsk({ onLight, onAnswer } = {}) {
   const [state, setState] = useState("idle"); // idle, listening, answered
   const [asked, setAsked] = useState("");
   const [echo, setEcho] = useState([]); // pieces of the answer, each rises on its own
@@ -67,6 +67,7 @@ export default function useAsk({ onLight } = {}) {
     if (final.join() !== found.join()) onLight?.(final);
     setSection(lead);
     setState("answered");
+    onAnswer?.({ text, days: final, section: lead });
     return true;
   };
 

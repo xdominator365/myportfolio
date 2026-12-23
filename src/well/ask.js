@@ -145,3 +145,17 @@ export function answerFromRecord(picked, section) {
   const more = picked.length > 3 ? ` ${picked.length - 3} more ${picked.length - 3 === 1 ? "day is" : "days are"} lit above you.` : "";
   return { text: `${lines.join(" ")}${more}`, days: picked };
 }
+
+// The few characters the year spells out for an answer: the number that matters, the day,
+// or the place on the page. "?" when the well doesn't hold it.
+const PLACES = { work: "BDO INDIA", built: "MYDHIRA", record: "B.TECH", films: "FILMS", lines: "KEEP GOING", day: "THE ROUTINE", dominator: "YOURSELF", contact: "SAY HI" };
+export function headline(answer, cited, section) {
+  if (/doesn.?t hold|don.?t know|not in (the|this)|no information/i.test(answer)) return "?";
+  const amount = answer.match(/\b(\d{2,4})\s?(kg|days)\b/i);
+  if (amount) return `${amount[1]} ${amount[2].toUpperCase()}`;
+  if (cited.length === 1) return `DAY ${cited[0]}`;
+  if (cited.length > 1) return `${cited.length} DAYS`;
+  if (section && PLACES[section.id]) return PLACES[section.id];
+  const year = answer.match(/\b(20(23|24|25))\b/);
+  return year ? year[1] : "365";
+}
