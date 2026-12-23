@@ -44,16 +44,6 @@ Then in the GitHub repo, go to **Settings → Secrets and variables → Actions 
 add `CHAT_ENDPOINT` = the Worker URL, and re-run the deploy workflow. The widget
 switches from offline mode to live answers.
 
-## Visit alerts and contact messages (`/notify`)
-
-Since mid-December 2026 ntfy.sh refuses publishes from other websites' pages: any request
-with an `Origin` header gets HTTP 403 `{"error":"blocked"}`. So the site no longer talks to
-ntfy.sh. It posts `{"kind":"visit"|"event"|"message","title","message","email?","click?"}` to
-this Worker's `/notify`, and the Worker publishes to ntfy.sh with the topic for that kind
-(`NTFY_VISITS`, `NTFY_MESSAGES` in `wrangler.toml`). The browser never sees a topic. Same
-origin allow-list, plus `NOTIFY_PER_IP_DAILY` (30) per visitor. Run `npx wrangler deploy` for it
-to take effect; the site and the Worker can be deployed in either order.
-
 ## Guard rails
 
 | Control | Default | Where |
@@ -83,3 +73,13 @@ first. A retired or Paid-only model fails, and the widget falls back to offline 
 npm run dev    # http://localhost:8787 (Workers AI runs remotely, so it needs `wrangler login`)
 npm run typecheck
 ```
+
+## Visit alerts and contact messages (`/notify`)
+
+Since mid-December 2026 ntfy.sh refuses publishes from other websites' pages: any request
+with an `Origin` header gets HTTP 403 `{"error":"blocked"}`. So the site no longer talks to
+ntfy.sh. It posts `{"kind":"visit"|"event"|"message","title","message","email?","click?"}` to
+this Worker's `/notify`, and the Worker publishes to ntfy.sh with the topic for that kind
+(`NTFY_VISITS`, `NTFY_MESSAGES` in `wrangler.toml`). The browser never sees a topic. Same
+origin allow-list, plus `NOTIFY_PER_IP_DAILY` (30) per visitor. Run `npx wrangler deploy` for it
+to take effect; the site and the Worker can be deployed in either order.
