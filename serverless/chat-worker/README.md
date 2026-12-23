@@ -49,9 +49,11 @@ visitors. Without the `LIMITS` KV namespace the counters are per Worker instance
 can then use up the day's allowance sooner, and the widget falls back to offline mode
 until it resets (00:00 UTC). It can never cost money.
 
-Model: `MODEL` in `wrangler.toml` (default `@cf/meta/llama-3.1-8b-instruct`, a small model
-available on the free plan). Pick another from the Workers AI model list if you like; check
-that it's available on the Free plan.
+Model: `MODEL` in `wrangler.toml` (default `@cf/google/gemma-4-26b-a4b-it`, a small model
+that Cloudflare lists as available on the Workers Free plan). Its reasoning step is turned off,
+so all 512 tokens go to the answer. Cloudflare retires models from time to time, and some now
+need the Paid plan: if you change `MODEL`, check the model's page and the Workers AI changelog
+first. A retired or Paid-only model fails, and the widget falls back to offline answers.
 
 ## Local dev
 
