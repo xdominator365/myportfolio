@@ -14,6 +14,7 @@ import {
   timeline,
 } from "../data/content";
 import { useClock, useCountUp, useMagnetic, useReveal, useSpotlight, useTilt } from "../hooks";
+import LighthouseBadge from "./LighthouseBadge";
 import { ArchitectureDiagram, TradingChart } from "./ProjectVisuals";
 import { sendMessage, trackEvent } from "../lib/notify";
 import { sectionUrl } from "../lib/router";
@@ -621,7 +622,10 @@ export function Footer() {
         <span className="footer-build">
           <i className="pulse-dot" /> build <code>{__COMMIT__}</code> · {built}
         </span>
-        <span>React · Vite · Canvas · zero UI libraries</span>
+        <span className="footer-stack">
+          React · Vite · Canvas · zero UI libraries
+          <LighthouseBadge />
+        </span>
       </div>
     </footer>
   );
