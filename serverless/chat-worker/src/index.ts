@@ -151,6 +151,7 @@ export default {
         // OpenAI-style choices[0].delta.content), ending with data: [DONE].
         const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
         const visible = hideThinking();
+        let shown = false;
         let buf = "";
         for (;;) {
           const { value, done } = await reader.read();
@@ -167,13 +168,24 @@ export default {
               // Only the answer is shown. A separate reasoning field is never read,
               // and visible() drops any <think>…</think> text inside the answer.
               const t = visible(j.response ?? j.choices?.[0]?.delta?.content ?? "");
-              if (t) await send({ t });
+              if (t) {
+                shown = true;
+                await send({ t });
+              }
             } catch {
               /* partial or non-JSON line: skip */
             }
           }
         }
-        await send({ done: true });
+        const tail = visible.flush();
+        if (tail) {
+          shown = true;
+          await send({ t: tail });
+        }
+        // No answer text at all (only reasoning, or a stream format this parser doesn't
+        // know): treat it as a failure, so the widget answers from its notes instead of
+        // showing an empty bubble.
+        await send(shown ? { done: true } : { error: "busy" });
       } catch (err) {
         // Past the free daily allowance Workers AI returns an error; the widget then
         // answers from its offline knowledge instead.
@@ -195,12 +207,18 @@ export default {
 /**
  * Returns a filter for streamed text that removes <think>…</think> blocks, even
  * when a tag is split across chunks. Text that might be the start of a tag is
- * held back until the next chunk shows what it is.
+ * held back until the next chunk shows what it is; call flush() at the end of the
+ * stream to get it back (unless it was inside a <think> block).
  */
-export function hideThinking(): (chunk: string) => string {
+export function hideThinking(): ((chunk: string) => string) & { flush: () => string } {
   let inside = false;
   let held = "";
-  return (chunk) => {
+  const flush = () => {
+    const rest = inside ? "" : held;
+    held = "";
+    return rest;
+  };
+  const filter = (chunk: string) => {
     let s = held + chunk;
     held = "";
     let out = "";
@@ -223,4 +241,5 @@ export function hideThinking(): (chunk: string) => string {
       return out;
     }
   };
+  return Object.assign(filter, { flush });
 }

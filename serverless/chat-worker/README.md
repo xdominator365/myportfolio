@@ -28,6 +28,18 @@ Keep the Cloudflare account on the **Free plan**. That is what makes "past the a
 fail instead of bill. The Paid plan would bill overage, so before ever moving to it, bind
 the `LIMITS` KV namespace (above) so the daily caps hold across all Worker instances.
 
+Check that the model answers before you connect the site. Replace the address with yours:
+
+```bash
+curl -N -X POST https://portfolio-chat.<you>.workers.dev \
+  -H "Origin: https://xdominator365.github.io" -H "Content-Type: application/json" \
+  -d '{"messages":[{"role":"user","content":"Where does Harshit work?"}]}'
+```
+
+You should see several `data: {"t":"…"}` lines with words in them, then `data: {"done":true}`.
+If you only see `data: {"error":"busy"}`, run `npx wrangler tail` in another terminal, send
+the request again, and read the error (for example a retired model or a new stream format).
+
 Then in the GitHub repo, go to **Settings → Secrets and variables → Actions → Variables**,
 add `CHAT_ENDPOINT` = the Worker URL, and re-run the deploy workflow. The widget
 switches from offline mode to live answers.
