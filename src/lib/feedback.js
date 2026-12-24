@@ -15,20 +15,7 @@ export const canSend = Boolean(KEY || DRY);
 const SEND_CAP = 3; // per visit
 const GAP_MS = 30000; // between sends
 
-const GREETING = /^\s*(hi+|hello+|hey+|hiya|namaste|namaskar|yo|hola|good (morning|afternoon|evening|night))\b[\s,!.]*(harshit|bro|there|everyone|all|sir|well|buddy)?[\s!.]*$/i;
-const THANKS = /\b(thanks?|thank you|thx|great (site|website|work|job|portfolio)|(love|loved|like|liked) (it|this|the site|your site|the website|the portfolio)|awesome|amazing|inspir(ing|ed|ation)|well done|keep (it up|going)|nice (site|website|work|portfolio|one)|beautiful|so cool|respect)\b/i;
-const SUGGESTION = /\b(you should|you could|you can (add|try|make)|i suggest|suggestion|my advice|some advice|advice:|feedback|it would be (nice|good|great|better|cool)|would be (nice|great|better|cool) (if|to)|consider|could (add|improve|use|make)|why not|maybe (add|try|make)|my idea|an idea|idea:|recommend|improve|please add|add a|fix (the|this|your))\b/i;
-
-/** "hello", "thanks", "suggestion", or null for an ordinary question. */
-export function kindOf(text) {
-  const t = text.trim();
-  if (!t) return null;
-  if (GREETING.test(t)) return "hello";
-  if (SUGGESTION.test(t)) return "suggestion";
-  // A thank-you that is really a question ("thanks, but what is MyDhira?") stays a question.
-  if (THANKS.test(t) && !/\?\s*$/.test(t)) return "thanks";
-  return null;
-}
+export { kindOf } from "./kind.js";
 
 /** A warm reply that needs no AI: used when the AI is resting. */
 export function warmReply(kind, where = "site") {
@@ -41,8 +28,24 @@ export function warmReply(kind, where = "site") {
   return "";
 }
 
-const sent = () => Number(sessionStorage.getItem("hy-fb-n") || 0);
-const last = () => Number(sessionStorage.getItem("hy-fb-at") || 0);
+// Storage can be blocked (strict privacy settings). Then the per-visit cap is skipped,
+// rather than the note never going, or going and still showing "didn't go through".
+const read = (k) => {
+  try {
+    return Number(sessionStorage.getItem(k)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const write = (k, v) => {
+  try {
+    sessionStorage.setItem(k, String(v));
+  } catch {
+    /* blocked: nothing to remember */
+  }
+};
+const sent = () => read("hy-fb-n");
+const last = () => read("hy-fb-at");
 
 /** Sends one note to Harshit. Throws an Error whose message is "off", "cap", "wait" or "failed". */
 export async function sendFeedback({ message, name = "", email = "", kind = "suggestion", site, botcheck = "" }) {
@@ -70,6 +73,8 @@ export async function sendFeedback({ message, name = "", email = "", kind = "sug
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ access_key: KEY, botcheck: false, ...note }),
+        // No answer in 15 s counts as failed, so the card never sits on "Sending…".
+        signal: AbortSignal.timeout?.(15000),
       });
       ok = res.ok && (await res.json()).success === true;
     } catch {
@@ -77,6 +82,6 @@ export async function sendFeedback({ message, name = "", email = "", kind = "sug
     }
     if (!ok) throw new Error("failed");
   }
-  sessionStorage.setItem("hy-fb-n", String(sent() + 1));
-  sessionStorage.setItem("hy-fb-at", String(Date.now()));
+  write("hy-fb-n", sent() + 1);
+  write("hy-fb-at", Date.now());
 }

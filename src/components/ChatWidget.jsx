@@ -17,7 +17,21 @@ const ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT || "";
 const SESSION_CAP = 10;
 const SUGGESTIONS = ["What does Harshit do at BDO?", "Tell me about MyDhira", "How strong is he on AWS?", "How do I reach him?"];
 
-const used = () => Number(sessionStorage.getItem("hy-chat-n") || 0);
+// Storage can be blocked by strict privacy settings: then the whole page used to go blank.
+const used = () => {
+  try {
+    return Number(sessionStorage.getItem("hy-chat-n")) || 0;
+  } catch {
+    return 0;
+  }
+};
+const save = (n) => {
+  try {
+    save(n);
+  } catch {
+    /* blocked: the cap then lasts for this page view only */
+  }
+};
 
 async function streamLive(history, onDelta, signal) {
   const res = await fetch(ENDPOINT, {
@@ -57,10 +71,14 @@ export default function ChatWidget() {
   const listRef = useRef(null);
   const inputRef = useRef(null);
   const abortRef = useRef(null);
+  const nextId = useRef(0);
+  const toNote = useRef(false); // opened for a note: focus stays on the note, not the question box
+  const id = () => ++nextId.current;
 
   useEffect(() => {
     if (!open) return;
-    inputRef.current?.focus();
+    if (!toNote.current) inputRef.current?.focus();
+    toNote.current = false;
     const onKey = (e) => e.key === "Escape" && setOpen(false);
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
@@ -73,9 +91,15 @@ export default function ChatWidget() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   // "Leave a suggestion": one click opens the chat with a note to Harshit ready to write.
+  // An empty note still waiting to be sent is reused, so clicking the link again adds no second card.
   const leaveNote = (text = "", kind = "suggestion") => {
-    setOpen(true);
-    setMsgs((m) => [...m, { role: "assistant", content: "", suggest: { text, kind, at: Date.now() } }]);
+    setOpen((o) => {
+      if (!o) toNote.current = true; // only when this click opens the panel
+      return true;
+    });
+    const waiting = !text && listRef.current?.querySelector("[data-empty-note] textarea");
+    if (waiting) requestAnimationFrame(() => waiting.focus());
+    else setMsgs((m) => [...m, { id: id(), role: "assistant", content: "", suggest: { text, kind } }]);
   };
   useEffect(() => {
     const open = (e) => leaveNote(e.detail?.text, e.detail?.kind);
@@ -83,16 +107,17 @@ export default function ChatWidget() {
     return () => window.removeEventListener("feedback:open", open);
   }, []);
 
-  const patchLast = (fn) => setMsgs((m) => [...m.slice(0, -1), fn(m[m.length - 1])]);
+  // Patch one message by its id. A note card added mid-answer then never swallows the rest.
+  const patch = (mid, fn) => setMsgs((m) => m.map((x) => (x.id === mid ? fn(x) : x)));
 
   // Offline answers "type" out so both modes feel the same.
-  const typeOut = (text) =>
+  const typeOut = (mid, text) =>
     new Promise((resolve) => {
       const words = text.split(/(\s+)/);
       let i = 0;
       const step = () => {
         i = Math.min(words.length, i + 3);
-        patchLast((last) => ({ ...last, content: words.slice(0, i).join("") }));
+        patch(mid, (x) => ({ ...x, content: words.slice(0, i).join("") }));
         if (i < words.length) setTimeout(step, 18);
         else resolve();
       };
@@ -106,26 +131,27 @@ export default function ChatWidget() {
     setInput("");
     setBusy(true);
     const n = used() + 1;
-    sessionStorage.setItem("hy-chat-n", String(n));
+    save(n);
     setLeft(SESSION_CAP - n);
     if (n === 1) trackEvent("💬 Someone started chatting with your portfolio", question);
 
     const kind = kindOf(question);
     const history = [...msgs.filter((m) => m.content).map(({ role, content }) => ({ role, content })), { role: "user", content: question }];
-    setMsgs((m) => [...m, { role: "user", content: question }, { role: "assistant", content: "", mode: ENDPOINT ? "live" : "offline" }]);
+    const aid = id();
+    setMsgs((m) => [...m, { id: id(), role: "user", content: question }, { id: aid, role: "assistant", content: "", mode: ENDPOINT ? "live" : "offline" }]);
 
     try {
       if (!ENDPOINT) throw new Error("offline");
       abortRef.current = new AbortController();
-      await streamLive(history, (t) => patchLast((last) => ({ ...last, content: last.content + t })), abortRef.current.signal);
+      await streamLive(history, (t) => patch(aid, (x) => ({ ...x, content: x.content + t })), abortRef.current.signal);
     } catch (err) {
       if (err.name === "AbortError") return;
       const { text, sources } = kind ? { text: warmReply(kind), sources: [] } : answerOffline(search, question, profile.email);
-      patchLast((last) => ({ ...last, content: "", sources, mode: "offline", note: ENDPOINT && !kind ? "The AI is resting — answering from my notes instead." : null }));
-      await typeOut(text);
+      patch(aid, (x) => ({ ...x, content: "", sources, mode: "offline", note: ENDPOINT && !kind ? "The AI is resting — answering from my notes instead." : null }));
+      await typeOut(aid, text);
     } finally {
       // Thanks or a suggestion: offer to send it to Harshit, shown in full before it goes.
-      if (canSend && (kind === "suggestion" || kind === "thanks")) setMsgs((m) => [...m, { role: "assistant", content: "", suggest: { text: question, kind, at: Date.now() } }]);
+      if (canSend && (kind === "suggestion" || kind === "thanks")) setMsgs((m) => [...m, { id: id(), role: "assistant", content: "", suggest: { text: question, kind } }]);
       setBusy(false);
     }
   };
@@ -164,11 +190,11 @@ export default function ChatWidget() {
           )}
           {msgs.map((m, i) =>
             m.suggest ? (
-              <div key={i} className="chat-msg assistant chat-suggest-card">
-                <Suggest key={m.suggest.at} initial={m.suggest.text} kind={m.suggest.kind} site="original site" className="suggest-chat" />
+              <div key={m.id} data-empty-note={m.suggest.text ? undefined : ""} className="chat-msg assistant chat-suggest-card">
+                <Suggest initial={m.suggest.text} kind={m.suggest.kind} site="original site" className="suggest-chat" />
               </div>
             ) : (
-            <div key={i} className={`chat-msg ${m.role}`}>
+            <div key={m.id} className={`chat-msg ${m.role}`}>
               {m.note && <span className="chat-note">{m.note}</span>}
               <p>{m.content || (busy && i === msgs.length - 1 ? <span className="chat-dots"><i /><i /><i /></span> : null)}</p>
               {m.sources?.length > 0 && <span className="chat-src">from: {m.sources.join(" · ")}</span>}

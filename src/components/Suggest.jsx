@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { canSend, sendFeedback } from "../lib/feedback";
 
 const SAY = {
@@ -21,6 +21,7 @@ export default function Suggest({ initial = "", kind = "suggestion", site, onClo
   const [bot, setBot] = useState("");
   const [state, setState] = useState(canSend ? "idle" : "off");
   const box = useRef(null);
+  const uid = useId(); // unique per card, so each label points at its own field
   useEffect(() => box.current?.focus(), []);
 
   const send = async (e) => {
@@ -49,16 +50,16 @@ export default function Suggest({ initial = "", kind = "suggestion", site, onClo
 
   return (
     <form className={`suggest is-${state} ${className}`} onSubmit={send}>
-      <label htmlFor={`sg-msg-${site}`}>Your note to Harshit</label>
-      <textarea ref={box} id={`sg-msg-${site}`} rows={3} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} disabled={state === "off"} />
+      <label htmlFor={`sg-msg-${uid}`}>Your note to Harshit</label>
+      <textarea ref={box} id={`sg-msg-${uid}`} rows={3} maxLength={1500} value={message} onChange={(e) => setMessage(e.target.value)} disabled={state === "off"} />
       <div className="suggest-row">
         <div>
-          <label htmlFor={`sg-name-${site}`}>Name (optional)</label>
-          <input id={`sg-name-${site}`} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={state === "off"} />
+          <label htmlFor={`sg-name-${uid}`}>Name (optional)</label>
+          <input id={`sg-name-${uid}`} maxLength={80} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} disabled={state === "off"} />
         </div>
         <div>
-          <label htmlFor={`sg-mail-${site}`}>Email, if you want a reply (optional)</label>
-          <input id={`sg-mail-${site}`} type="email" maxLength={120} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={state === "off"} />
+          <label htmlFor={`sg-mail-${uid}`}>Email, if you want a reply (optional)</label>
+          <input id={`sg-mail-${uid}`} type="email" maxLength={120} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} disabled={state === "off"} />
         </div>
       </div>
       <input className="suggest-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={bot} onChange={(e) => setBot(e.target.value)} />
