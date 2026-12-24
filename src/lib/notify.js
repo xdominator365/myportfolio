@@ -2,18 +2,18 @@
 // publishes from web pages (since mid-December 2026), so they go through the chat Worker,
 // which holds the topics and publishes them. Without the Worker, nothing is sent.
 const ENDPOINT = import.meta.env.VITE_CHAT_ENDPOINT || "";
-const NOTIFY = ENDPOINT && new URL("/notify", ENDPOINT).href;
 
-const publish = (note) =>
-  NOTIFY
-    ? fetch(NOTIFY, {
-        method: "POST",
-        // text/plain keeps it a simple request (no preflight), so keepalive works as the tab closes.
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify(note),
-        keepalive: true,
-      })
-    : Promise.reject(new Error("notify off"));
+// The URL is built per call, so a bad endpoint value fails one alert, not the whole page.
+const publish = async (note) => {
+  if (!ENDPOINT) throw new Error("notify off");
+  return fetch(new URL("/notify", ENDPOINT).href, {
+    method: "POST",
+    // text/plain keeps it a simple request (no preflight), so keepalive works as the tab closes.
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify(note),
+    keepalive: true,
+  });
+};
 
 const isLocal = () => /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
 

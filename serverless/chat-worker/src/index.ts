@@ -19,9 +19,12 @@ export interface Env {
   PER_IP_DAILY?: string;
   GLOBAL_DAILY?: string;
   LIMITS?: KVNamespace;
+  // Secrets (npx wrangler secret put …), never [vars]: this repo is public.
   NTFY_VISITS?: string;
   NTFY_MESSAGES?: string;
+  NTFY_TOKEN?: string;
   NOTIFY_PER_IP_DAILY?: string;
+  NOTIFY_GLOBAL_DAILY?: string;
 }
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -170,11 +173,25 @@ function validNote(body: unknown): Note | null {
   if (!b || !["visit", "event", "message"].includes(b.kind as string)) return null;
   if (typeof b.title !== "string" || typeof b.message !== "string") return null;
   const title = b.title.trim().slice(0, 120);
-  const message = b.message.trim().slice(0, 2000);
+  // The form takes 2,000 characters and the site adds the sign-off line, so leave room for it.
+  const message = b.message.trim().slice(0, 2300);
   if (!title || !message) return null;
   const email = typeof b.email === "string" && /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(b.email.trim()) ? b.email.trim() : undefined;
   const click = typeof b.click === "string" && /^https:\/\/xdominator365\.github\.io\//.test(b.click) ? b.click : undefined;
   return { kind: b.kind as Note["kind"], title, message, email, click };
+}
+
+// ntfy.sh takes 4,096 bytes per message. Trim the visitor's text and keep the sign-off line
+// (the site ends a contact message with "\n\n— name <email>").
+function fitBytes(text: string, max = 3900): string {
+  const enc = new TextEncoder();
+  if (enc.encode(text).length <= max) return text;
+  const cut = text.lastIndexOf("\n\n— ");
+  const tail = cut > 0 ? text.slice(cut) : "";
+  let body = cut > 0 ? text.slice(0, cut) : text;
+  const room = max - enc.encode(tail).length - 3;
+  while (body && enc.encode(body).length > room) body = body.slice(0, Math.floor(body.length * 0.9));
+  return `${body}…${tail}`;
 }
 
 async function relay(req: Request, env: Env, headers: Record<string, string>): Promise<Response> {
@@ -190,7 +207,21 @@ async function relay(req: Request, env: Env, headers: Record<string, string>): P
 
   const day = new Date().toISOString().slice(0, 10);
   const ip = req.headers.get("CF-Connecting-IP") || "unknown";
-  if ((await bump(env, `n:${ip}:${day}`)) > Number(env.NOTIFY_PER_IP_DAILY || 30)) {
+  // One counter per kind, so a burst of visits never blocks a contact message from the same
+  // network. Then a site-wide cap, because Origin can be forged outside a browser. A counter
+  // that fails (KV down) never stops the note.
+  const over = async (key: string, cap: number) => {
+    try {
+      return (await bump(env, key)) > cap;
+    } catch (e) {
+      console.error("notify counter failed", e);
+      return false;
+    }
+  };
+  if (await over(`n:${note.kind}:${ip}:${day}`, Number(env.NOTIFY_PER_IP_DAILY || 30))) {
+    return json(429, { error: "daily limit reached" }, headers);
+  }
+  if (await over(`n:all:${day}`, Number(env.NOTIFY_GLOBAL_DAILY || 300))) {
     return json(429, { error: "daily limit reached" }, headers);
   }
 
@@ -203,10 +234,17 @@ async function relay(req: Request, env: Env, headers: Record<string, string>): P
     click: `mailto:${note.email}?subject=${encodeURIComponent("Re: your message on my portfolio")}`,
     actions: [{ action: "view", label: "Reply by email", url: `mailto:${note.email}` }],
   };
+  // ntfy.sh limits anonymous publishes per IP, and Workers share outgoing IPs with many
+  // others. With an account token the limit is the account's own.
   const res = await fetch("https://ntfy.sh/", {
     method: "POST",
-    body: JSON.stringify({ topic, title: note.title, message: note.message, ...style, ...(note.click && { click: note.click }), ...reply }),
-  }).catch(() => null);
+    headers: env.NTFY_TOKEN ? { Authorization: `Bearer ${env.NTFY_TOKEN}` } : {},
+    body: JSON.stringify({ topic, title: note.title, message: fitBytes(note.message), ...style, ...(note.click && { click: note.click }), ...reply }),
+  }).catch((e) => {
+    console.error("ntfy unreachable", e);
+    return null;
+  });
+  if (res && !res.ok) console.error("ntfy refused", res.status, await res.text().catch(() => ""));
   if (!res?.ok) return json(502, { error: `ntfy ${res?.status ?? "unreachable"}` }, headers);
   return json(200, { ok: true }, headers);
 }
