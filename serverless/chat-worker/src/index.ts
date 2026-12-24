@@ -19,6 +19,12 @@ export interface Env {
   PER_IP_DAILY?: string;
   GLOBAL_DAILY?: string;
   LIMITS?: KVNamespace;
+  // Secrets (npx wrangler secret put …), never [vars]: this repo is public.
+  NTFY_VISITS?: string;
+  NTFY_MESSAGES?: string;
+  NTFY_TOKEN?: string;
+  NOTIFY_PER_IP_DAILY?: string;
+  NOTIFY_GLOBAL_DAILY?: string;
 }
 
 type Turn = { role: "user" | "assistant"; content: string };
@@ -155,12 +161,106 @@ function validate(body: unknown): Turn[] | null {
 
 /* ---------- handler ---------- */
 
+/* ---------- notify: visit alerts and contact messages, relayed to ntfy.sh ---------- */
+
+// ntfy.sh has refused publishes from other websites' pages (any request with an Origin header,
+// HTTP 403 "blocked") since mid-December 2026, so the site sends them here and the Worker,
+// which sends no Origin, publishes them. The browser never learns the topics.
+type Note = { kind: "visit" | "event" | "message"; title: string; message: string; email?: string; click?: string };
+
+function validNote(body: unknown): Note | null {
+  const b = body as Partial<Note> | null;
+  if (!b || !["visit", "event", "message"].includes(b.kind as string)) return null;
+  if (typeof b.title !== "string" || typeof b.message !== "string") return null;
+  const title = b.title.trim().slice(0, 120);
+  // The form takes 2,000 characters and the site adds the sign-off line, so leave room for it.
+  const message = b.message.trim().slice(0, 2300);
+  if (!title || !message) return null;
+  const email = typeof b.email === "string" && /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i.test(b.email.trim()) ? b.email.trim() : undefined;
+  const click = typeof b.click === "string" && /^https:\/\/xdominator365\.github\.io\//.test(b.click) ? b.click : undefined;
+  return { kind: b.kind as Note["kind"], title, message, email, click };
+}
+
+// ntfy.sh takes 4,096 bytes per message. Trim the visitor's text and keep the sign-off line
+// (the site ends a contact message with "\n\n— name <email>").
+function fitBytes(text: string, max = 3900): string {
+  const enc = new TextEncoder();
+  if (enc.encode(text).length <= max) return text;
+  const cut = text.lastIndexOf("\n\n— ");
+  const tail = cut > 0 ? text.slice(cut) : "";
+  let body = cut > 0 ? text.slice(0, cut) : text;
+  const room = max - enc.encode(tail).length - 3;
+  // Cut by whole characters (code points), as little as needed.
+  const chars = [...body];
+  let size = enc.encode(body).length;
+  while (chars.length && size > room) size -= enc.encode(chars.pop()!).length;
+  body = chars.join("");
+  return `${body}…${tail}`;
+}
+
+async function relay(req: Request, env: Env, headers: Record<string, string>): Promise<Response> {
+  let note: Note | null = null;
+  try {
+    note = validNote(await req.json());
+  } catch {
+    /* fall through */
+  }
+  if (!note) return json(400, { error: "invalid note" }, headers);
+  const topic = note.kind === "message" ? env.NTFY_MESSAGES : env.NTFY_VISITS;
+  if (!topic) return json(503, { error: "notify off" }, headers);
+
+  const day = new Date().toISOString().slice(0, 10);
+  const ip = req.headers.get("CF-Connecting-IP") || "unknown";
+  // One counter per kind, so a burst of visits never blocks a contact message from the same
+  // network. Then a site-wide cap, because Origin can be forged outside a browser. A counter
+  // that fails (KV down) never stops the note.
+  const over = async (key: string, cap: number) => {
+    try {
+      return (await bump(env, key)) > cap;
+    } catch (e) {
+      console.error("notify counter failed", e);
+      return false;
+    }
+  };
+  if (await over(`n:${note.kind}:${ip}:${day}`, Number(env.NOTIFY_PER_IP_DAILY || 30))) {
+    return json(429, { error: "daily limit reached" }, headers);
+  }
+  // Per kind too, so a flood of visits never closes the contact form for the day.
+  if (await over(`n:all:${note.kind}:${day}`, Number(env.NOTIFY_GLOBAL_DAILY || 300))) {
+    return json(429, { error: "daily limit reached" }, headers);
+  }
+
+  const style = {
+    visit: { tags: ["eyes"], priority: 2 },
+    event: { tags: ["star"], priority: 3 },
+    message: { tags: ["envelope"], priority: 4 },
+  }[note.kind];
+  const reply = note.email && {
+    click: `mailto:${note.email}?subject=${encodeURIComponent("Re: your message on my portfolio")}`,
+    actions: [{ action: "view", label: "Reply by email", url: `mailto:${note.email}` }],
+  };
+  // ntfy.sh limits anonymous publishes per IP, and Workers share outgoing IPs with many
+  // others. With an account token the limit is the account's own.
+  const res = await fetch("https://ntfy.sh/", {
+    method: "POST",
+    headers: env.NTFY_TOKEN ? { Authorization: `Bearer ${env.NTFY_TOKEN}` } : {},
+    body: JSON.stringify({ topic, title: note.title, message: fitBytes(note.message), ...style, ...(note.click && { click: note.click }), ...reply }),
+  }).catch((e) => {
+    console.error("ntfy unreachable", e);
+    return null;
+  });
+  if (res && !res.ok) console.error("ntfy refused", res.status, await res.text().catch(() => ""));
+  if (!res?.ok) return json(502, { error: `ntfy ${res?.status ?? "unreachable"}` }, headers);
+  return json(200, { ok: true }, headers);
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const headers = cors(req.headers.get("Origin"), env);
     if (!headers) return json(403, { error: "origin not allowed" });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (req.method !== "POST") return json(405, { error: "POST only" }, headers);
+    if (new URL(req.url).pathname === "/notify") return relay(req, env, headers);
 
     let turns: Turn[] | null = null;
     let asked: number[] | null = null;

@@ -277,12 +277,3 @@ export const marquee = [
   "Terraform", "Locust", "Datadog", "Java", "Distributed Systems", "GitLab CI", "Serverless",
 ];
 
-/* ---------- notifications (ntfy.sh) ---------- */
-// Subscribe to these topics in the ntfy app (iOS/Android/web) to get pushes.
-// Note: ntfy.sh topics are public by name — anyone who knows a topic can read it,
-// so these are long and random. Rename them if they ever leak.
-export const notify = {
-  server: "https://ntfy.sh",
-  messagesTopic: "hy-portfolio-mzlihqldno1p-msg",
-  visitsTopic: "hy-portfolio-mzlihqldno1p-visits",
-};

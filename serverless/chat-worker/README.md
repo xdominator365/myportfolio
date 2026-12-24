@@ -86,3 +86,32 @@ first. A retired or Paid-only model fails, and the widget falls back to offline 
 npm run dev    # http://localhost:8787 (Workers AI runs remotely, so it needs `wrangler login`)
 npm run typecheck
 ```
+
+## Visit alerts and contact messages (`/notify`)
+
+Since mid-December 2026 ntfy.sh refuses publishes from other websites' pages: any request
+with an `Origin` header gets HTTP 403 `{"error":"blocked"}`. So the site no longer talks to
+ntfy.sh. It posts `{"kind":"visit"|"event"|"message","title","message","email?","click?"}` to
+this Worker's `/notify`, and the Worker publishes to ntfy.sh with the topic for that kind.
+
+The topics are **secrets**, never `[vars]`: this repo is public, and anyone who knows a topic
+can read it and post to it. The old topics were public (in the site's JS and in git history),
+so use new random ones. `.dev.vars` (git-ignored) holds them as `NTFY_VISITS=…` and
+`NTFY_MESSAGES=…`:
+
+```bash
+cd serverless/chat-worker
+npx wrangler secret bulk .dev.vars          # uploads NTFY_VISITS and NTFY_MESSAGES
+npx wrangler deploy
+```
+
+Then subscribe to the two new topics in the ntfy app and unsubscribe from the old ones.
+Without the secrets, `/notify` answers 503 and nothing is sent.
+
+Optional, recommended: ntfy.sh limits anonymous publishes per IP, and Workers share outgoing
+IPs with many others, so alerts can hit 429. A free ntfy.sh account fixes that: create an
+access token there and run `npx wrangler secret put NTFY_TOKEN`.
+
+Limits: same origin allow-list as the chat, `NOTIFY_PER_IP_DAILY` (30) per visitor for each
+kind, and `NOTIFY_GLOBAL_DAILY` (300) for the whole site, again for each kind. A failed ntfy publish is logged
+(`npx wrangler tail`). The site and the Worker can be deployed in either order.
