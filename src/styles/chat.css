@@ -251,3 +251,22 @@
     animation: none;
   }
 }
+
+/* ---------- leave Harshit a suggestion ---------- */
+.chat-suggest .chat-suggest-note { border-style: dashed; border-color: #8b5cf6; }
+.chat-suggest-card { max-width: 100%; width: 100%; }
+.suggest-chat { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border-2); border-radius: 14px; background: rgba(139, 92, 246, 0.08); }
+.suggest-chat label { font-size: 12px; color: var(--muted); }
+.suggest-chat textarea, .suggest-chat input { width: 100%; padding: 8px 10px; border: 1px solid var(--border-2); border-radius: 10px; background: rgba(0, 0, 0, 0.25); color: var(--text); font: 14px var(--font-body); }
+.suggest-chat textarea:focus-visible, .suggest-chat input:focus-visible, .suggest-chat button:focus-visible { outline: 2px solid #8b5cf6; outline-offset: 1px; }
+.suggest-chat .suggest-row { display: grid; gap: 8px; }
+.suggest-chat .suggest-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.suggest-chat .suggest-preview { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 13px; }
+.suggest-chat .suggest-preview span, .suggest-chat .suggest-preview small { display: block; color: var(--muted); font-size: 12px; }
+.suggest-chat .suggest-preview p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.suggest-chat .suggest-actions { display: flex; gap: 10px; align-items: center; }
+.suggest-chat .suggest-send { padding: 8px 14px; border-radius: 999px; background: #8b5cf6; color: #fff; font: 600 13px var(--font-body); }
+.suggest-chat .suggest-send:disabled { opacity: 0.5; }
+.suggest-chat .suggest-say { font-size: 12.5px; color: var(--muted); }
+.suggest-chat .suggest-say a { color: var(--text); text-decoration: underline; }
+.suggest.is-sent.suggest-chat .suggest-done { margin: 0; font-size: 14px; color: var(--text); }

@@ -159,7 +159,8 @@ export function answerFromRecord(picked, section) {
 // The few characters the year spells out for an answer: the number that matters, the day,
 // or the place on the page. "?" when the well doesn't hold it.
 const PLACES = { work: "BDO INDIA", built: "MYDHIRA", record: "B.TECH", films: "FILMS", lines: "KEEP GOING", day: "THE ROUTINE", dominator: "YOURSELF", contact: "SAY HI" };
-export function headline(answer, cited, section, unknown) {
+export function headline(answer, cited, section, unknown, kind) {
+  if (kind) return { hello: "HELLO", thanks: "THANK YOU", suggestion: "NOTED" }[kind];
   if (unknown || /doesn.?t hold|does not hold|has nothing|don.?t know|not in (the|this)|no information/i.test(answer)) return "?";
   // A weight or a count of days, but not "365 days", which every answer could say.
   const amount = [...answer.matchAll(/\b(\d{2,4})\s?(kg|days)\b/gi)].find((m) => !(m[1] === "365" && /days/i.test(m[2])));

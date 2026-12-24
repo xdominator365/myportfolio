@@ -1,4 +1,7 @@
 import { days } from "./life";
+import { canSend } from "../lib/feedback";
+
+const leaveNote = (text, kind) => window.dispatchEvent(new CustomEvent("feedback:open", { detail: { text, kind } }));
 
 const shortDate = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
@@ -19,6 +22,11 @@ export default function Echo({ a, onVisit, onSection }) {
         )}
         {a.quiet && a.state === "answered" && <p className="ask-note">The AI is resting, so the well quotes its record.</p>}
       </div>
+      {a.state === "answered" && canSend && (a.kind === "suggestion" || a.kind === "thanks") && (
+        <button type="button" className="btn ask-note-send" onClick={() => leaveNote(a.asked, a.kind)}>
+          Send it to Harshit
+        </button>
+      )}
       {a.state === "answered" && (a.lit.length > 0 || a.section) && (
         <ul className="ask-days" aria-label="Follow the light">
           {a.lit.slice(0, 5).map((n) => (

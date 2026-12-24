@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { kindOf, warmReply } from "../lib/feedback";
 import { ENDPOINT, answerFromRecord, askWell, citedDays, feelingIn, findDays, findSection, loadRecord } from "./ask";
 
 const SESSION_CAP = 8;
@@ -23,6 +24,7 @@ export default function useAsk({ onLight, onAnswer } = {}) {
   const [lit, setLit] = useState([]);
   const [section, setSection] = useState(null);
   const [quiet, setQuiet] = useState(false);
+  const [kind, setKind] = useState(null);
   const [left, setLeft] = useState(() => SESSION_CAP - used());
   const drop = useRef(0);
 
@@ -39,14 +41,17 @@ export default function useAsk({ onLight, onAnswer } = {}) {
     setQuiet(false);
     setState("listening");
 
+    // A hello, thanks or suggestion lights no days and leads nowhere: the year answers it as a whole.
+    const kind = kindOf(q);
+    setKind(kind);
     const rec = await loadRecord();
     if (drop.current !== id) return true;
     // The section the question itself points at (never the answer's words, which name too much).
     // Loose feeling words ("results", "slow", "focus") count only when no section matches, so
     // "What results did he get at work?" goes to Work, not to "It's too slow".
-    const named = findSection(q, rec?.sections);
-    const feeling = feelingIn(q, { loose: !named });
-    const found = findDays(q, feeling);
+    const named = kind ? null : findSection(q, rec?.sections);
+    const feeling = kind ? null : feelingIn(q, { loose: !named });
+    const found = kind ? [] : findDays(q, feeling);
     setLit(found);
     onLight?.(found);
     const where = feeling ? rec?.sections?.find((s) => s.id === "lines") : null;
@@ -71,12 +76,12 @@ export default function useAsk({ onLight, onAnswer } = {}) {
       final = citedDays(text);
     } catch {
       if (drop.current !== id) return true;
-      // Without the AI the record answers, and the days it was given stay lit.
-      const fallback = answerFromRecord(found, lead);
+      // Without the AI the record answers (or a warm reply), and the days it was given stay lit.
+      const fallback = kind ? { text: warmReply(kind, "well"), days: [] } : answerFromRecord(found, lead);
       text = fallback.text;
       final = fallback.days;
       unknown = Boolean(fallback.unknown);
-      setQuiet(Boolean(ENDPOINT));
+      setQuiet(Boolean(ENDPOINT) && !kind);
       setEcho(text.split(/(?<= )/));
     } finally {
       clearTimeout(stall);
@@ -84,11 +89,11 @@ export default function useAsk({ onLight, onAnswer } = {}) {
     if (drop.current !== id) return true;
     setLit(final);
     if (final.join() !== found.join()) onLight?.(final);
-    setSection(lead);
+    setSection(kind ? null : lead);
     setState("answered");
-    onAnswer?.({ text, days: final, section: lead, unknown });
+    onAnswer?.({ text, days: final, section: kind ? null : lead, unknown, kind });
     return true;
   };
 
-  return { state, asked, echo, lit, section, quiet, left, ask, drop: drop.current };
+  return { state, asked, echo, lit, section, quiet, left, kind, ask, drop: drop.current };
 }

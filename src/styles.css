@@ -3494,3 +3494,7 @@ kbd {
     margin-right: 22px;
   }
 }
+
+/* "Leave a suggestion" under the contact intro: opens the chat with a note ready. */
+.contact-suggest { margin-top: 14px; padding: 0; color: var(--text); font: 500 14px var(--font-body); text-decoration: underline; text-decoration-color: var(--violet); text-underline-offset: 4px; cursor: pointer; }
+.contact-suggest:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; }

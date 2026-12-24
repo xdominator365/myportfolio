@@ -135,6 +135,32 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
 .nav-lamp-small { display: none; }
 @keyframes lamp-flicker { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 0.82; transform: scale(0.94, 1.04); } 100% { opacity: 0.95; transform: scale(1.03, 0.97); } }
 
+/* ---------- leave a suggestion ---------- */
+.nav-suggest { padding: var(--space-sm) 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 0.3em; text-decoration-color: var(--color-accent); }
+.nav details .nav-suggest { padding: var(--space-sm) var(--space-md); text-align: left; }
+.nav-suggest:focus-visible, .ask-note-send:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ask-note-send { margin-top: var(--space-md); }
+.feedback { width: min(40rem, 100% - 2 * var(--gutter)); max-height: 92dvh; padding: 0; border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper-2); color: var(--color-ink); overflow: auto; }
+.feedback::backdrop { background: var(--color-veil); }
+.feedback-body { padding: var(--space-xl); }
+.feedback h2 { font-family: var(--font-display); font-size: var(--text-section); line-height: 1.1; margin-bottom: var(--space-lg); }
+.suggest-well { display: grid; gap: var(--space-sm); }
+.suggest-well label { font-size: var(--text-sm); color: var(--color-ink-2); }
+.suggest-well textarea, .suggest-well input { width: 100%; padding: var(--space-xs) var(--space-sm); border: 1px solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); color: var(--color-ink); font: inherit; }
+.suggest-well textarea:focus-visible, .suggest-well input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.suggest-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--space-sm); }
+.suggest-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.suggest-preview { margin-top: var(--space-xs); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-card); background: var(--color-paper-3); }
+.suggest-preview span, .suggest-preview small { display: block; font-size: var(--text-sm); color: var(--color-ink-2); }
+.suggest-preview p { margin-block: var(--space-2xs); white-space: pre-wrap; overflow-wrap: anywhere; }
+.suggest-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); margin-top: var(--space-xs); }
+.suggest-well .suggest-send { min-height: 44px; padding-inline: var(--space-lg); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.suggest-well .suggest-send:disabled { opacity: 0.5; cursor: default; }
+.suggest-well .suggest-quiet, .suggest-well + .suggest-quiet, .suggest.is-sent .suggest-quiet { border: 0; background: none; color: var(--color-ink-2); font: inherit; text-decoration: underline; text-underline-offset: 0.3em; cursor: pointer; }
+.suggest-well .suggest-send:focus-visible, .suggest-quiet:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.suggest-say { font-size: var(--text-sm); color: var(--color-ink-2); }
+.suggest-done { font-family: var(--font-display); font-size: var(--text-lead); margin-bottom: var(--space-md); }
+
 /* A section the light leads to glows for a moment. */
 .lamp-lit { animation: lamp-lit 4s var(--ease-out); }
 @keyframes lamp-lit { 0% { box-shadow: inset 0 0 0 0 transparent; } 15% { box-shadow: inset 0 0 120px 10px color-mix(in oklab, var(--color-accent), transparent 55%); } 100% { box-shadow: inset 0 0 0 0 transparent; } }

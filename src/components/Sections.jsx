@@ -579,6 +579,9 @@ export function Contact({ toast }) {
               A role, a product idea, an investment conversation, or a gnarly backend problem — drop a message.
               It lands on my phone instantly.
             </p>
+            <button type="button" className="contact-suggest" onClick={() => window.dispatchEvent(new CustomEvent("feedback:open", { detail: {} }))}>
+              Got a suggestion or advice? Leave it in one click
+            </button>
             <a ref={big} href={`mailto:${profile.email}`} className="contact-email" data-cursor="Say hi">
               <span className="grad-anim">{profile.email}</span>
             </a>

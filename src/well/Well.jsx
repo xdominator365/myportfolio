@@ -285,8 +285,8 @@ export default function Well({ onFilm, onVisible }) {
               glowUntil.current = performance.now() + list.length * 450 + 2500;
               well.current?.wake?.();
             }}
-            onAnswer={({ text, days, section, unknown }) => {
-              well.current?.swarm?.(headline(text, days, section, unknown));
+            onAnswer={({ text, days, section, unknown, kind }) => {
+              well.current?.swarm?.(headline(text, days, section, unknown, kind));
               well.current?.wake?.();
             }}
             onVisit={(n) => {
