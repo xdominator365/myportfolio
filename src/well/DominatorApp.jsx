@@ -19,6 +19,9 @@ const links = [
   ["#contact", "Contact"],
 ];
 
+// The year answers at the bottom of the well, so asking from anywhere dives you down to the water.
+const lamp = () => window.dispatchEvent(new Event("well:dive"));
+
 function Nav({ over }) {
   const menu = useRef(null);
   return (
@@ -26,8 +29,10 @@ function Nav({ over }) {
       <a className="wordmark" href="#well">Harshit Yadav</a>
       <nav aria-label="Sections">
         {links.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+        <button type="button" className="nav-lamp" onClick={lamp}>Ask the well</button>
         <a className="nav-switch" href={original}>Original site</a>
       </nav>
+      <button type="button" className="nav-lamp nav-lamp-small" onClick={lamp}>Ask</button>
       <details ref={menu} onClick={(e) => e.target.closest("a") && (menu.current.open = false)}>
         <summary>Sections</summary>
         <div>
