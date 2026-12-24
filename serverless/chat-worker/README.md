@@ -113,5 +113,5 @@ IPs with many others, so alerts can hit 429. A free ntfy.sh account fixes that: 
 access token there and run `npx wrangler secret put NTFY_TOKEN`.
 
 Limits: same origin allow-list as the chat, `NOTIFY_PER_IP_DAILY` (30) per visitor for each
-kind, and `NOTIFY_GLOBAL_DAILY` (300) for the whole site. A failed ntfy publish is logged
+kind, and `NOTIFY_GLOBAL_DAILY` (300) for the whole site, again for each kind. A failed ntfy publish is logged
 (`npx wrangler tail`). The site and the Worker can be deployed in either order.

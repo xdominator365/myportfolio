@@ -190,7 +190,11 @@ function fitBytes(text: string, max = 3900): string {
   const tail = cut > 0 ? text.slice(cut) : "";
   let body = cut > 0 ? text.slice(0, cut) : text;
   const room = max - enc.encode(tail).length - 3;
-  while (body && enc.encode(body).length > room) body = body.slice(0, Math.floor(body.length * 0.9));
+  // Cut by whole characters (code points), as little as needed.
+  const chars = [...body];
+  let size = enc.encode(body).length;
+  while (chars.length && size > room) size -= enc.encode(chars.pop()!).length;
+  body = chars.join("");
   return `${body}…${tail}`;
 }
 
@@ -221,7 +225,8 @@ async function relay(req: Request, env: Env, headers: Record<string, string>): P
   if (await over(`n:${note.kind}:${ip}:${day}`, Number(env.NOTIFY_PER_IP_DAILY || 30))) {
     return json(429, { error: "daily limit reached" }, headers);
   }
-  if (await over(`n:all:${day}`, Number(env.NOTIFY_GLOBAL_DAILY || 300))) {
+  // Per kind too, so a flood of visits never closes the contact form for the day.
+  if (await over(`n:all:${note.kind}:${day}`, Number(env.NOTIFY_GLOBAL_DAILY || 300))) {
     return json(429, { error: "daily limit reached" }, headers);
   }
 
