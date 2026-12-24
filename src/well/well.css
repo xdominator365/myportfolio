@@ -92,6 +92,59 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
 .water h2 { font-size: var(--text-display); max-width: 14ch; }
 .water p { font-size: var(--text-lead); margin-top: var(--space-md); }
 
+/* ---------- ask the well ---------- */
+.water:has(.ask:not(.is-idle)) > h2 { font-size: var(--text-section); }
+.water:has(.ask:not(.is-idle)) > p { display: none; }
+.ask { position: relative; max-width: 40rem; margin-top: var(--space-lg); }
+.water:has(.ask:not(.is-idle))::before { content: ""; position: absolute; z-index: -1; inset: -40% -12vw -30% calc(-1 * var(--gutter)); background: radial-gradient(ellipse at 20% 70%, var(--color-veil), transparent 70%); pointer-events: none; }
+.ask-answer { text-shadow: 0 1px 10px var(--color-veil); }
+.ask-form label { display: block; font-size: var(--text-sm); color: var(--color-water-ink-2); margin-bottom: var(--space-xs); }
+.ask-row { display: flex; gap: var(--space-xs); }
+.ask-row input { flex: 1; min-width: 0; min-height: 48px; padding: var(--space-sm) var(--space-md); border: 1px solid var(--color-water-field); border-radius: var(--radius-card); background: var(--scrim); color: var(--color-ink); font: inherit; }
+.ask-row input:focus-visible, .ask-days button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.ask-row .btn:disabled { opacity: 0.55; cursor: default; }
+.water .ask p { margin-top: var(--space-sm); }
+.ask-note { font-size: var(--text-sm) !important; color: var(--color-water-ink-2); }
+
+/* The question falls into the water and leaves a ring. */
+.ask-sink { position: absolute; left: 0; right: 0; top: 100%; margin: 0 !important; font-family: var(--font-display); font-size: var(--text-lead); color: var(--color-ink); pointer-events: none; animation: ask-sink 1.4s var(--ease-in) both; }
+@keyframes ask-sink { 0% { opacity: 1; transform: translateY(-3.5rem) scale(1); } 100% { opacity: 0; transform: translateY(2.5rem) scale(0.7); } }
+.ask-ripple { position: fixed; left: 50%; bottom: -12vh; width: 60vmin; height: 60vmin; margin-left: -30vmin; border: 2px solid var(--color-accent); border-radius: 50%; pointer-events: none; opacity: 0; animation: ask-ripple 2.2s 0.9s var(--ease-out) both; }
+@keyframes ask-ripple { 0% { opacity: 0.7; transform: scale(0.1, 0.03); } 100% { opacity: 0; transform: scale(2.4, 0.6); } }
+
+/* The answer rises back up, a piece at a time, like an echo. */
+.ask-echo { min-height: 3.2em; }
+.ask-wait { color: var(--color-water-ink-2); opacity: 0; animation: ask-rise 0.5s 1.3s var(--ease-out) forwards, ask-breathe 1.6s 1.8s var(--ease-in-out) infinite alternate; }
+@keyframes ask-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+.ask-answer { font-family: var(--font-display); font-size: var(--text-title); line-height: 1.35; color: var(--color-ink); text-wrap: pretty; }
+.ask-answer span { display: inline; animation: ask-rise 0.9s var(--ease-out) both; }
+@keyframes ask-rise { from { opacity: 0; } to { opacity: 1; } }
+.ask-answer span { position: relative; }
+
+.ask-days { list-style: none; display: flex; flex-wrap: wrap; gap: var(--space-xs); padding: 0; margin: var(--space-md) 0 0; }
+.ask-days button { display: inline-flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: var(--space-2xs) var(--space-sm); border: 1px solid var(--color-accent); border-radius: var(--radius-card); background: transparent; color: var(--color-ink); font: inherit; font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.ask-days button small { font-weight: 400; color: var(--color-water-ink-2); }
+.ask-days button:hover { background: var(--color-accent); color: var(--color-accent-ink); }
+.ask-days button:hover small { color: var(--color-accent-ink); }
+
+/* ---------- the lamp you carry ---------- */
+.nav-lamp { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 40px; padding: 0 var(--space-md) 0 var(--space-sm); border: 1px solid var(--color-accent); border-radius: var(--radius-pill); background: transparent; color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); }
+.nav-lamp::before { content: ""; width: 9px; height: 13px; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: radial-gradient(circle at 50% 70%, var(--color-lime) 0 22%, var(--color-accent) 55%, var(--color-stone-3)); box-shadow: 0 0 10px 2px color-mix(in oklab, var(--color-accent), transparent 45%); animation: lamp-flicker 2.4s var(--ease-in-out) infinite alternate; }
+.nav-lamp:hover { background: var(--color-accent); color: var(--color-accent-ink); }
+.nav-lamp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.nav-lamp-small { display: none; }
+@keyframes lamp-flicker { 0% { opacity: 1; transform: scale(1); } 40% { opacity: 0.82; transform: scale(0.94, 1.04); } 100% { opacity: 0.95; transform: scale(1.03, 0.97); } }
+
+/* A section the light leads to glows for a moment. */
+.lamp-lit { animation: lamp-lit 4s var(--ease-out); }
+@keyframes lamp-lit { 0% { box-shadow: inset 0 0 0 0 transparent; } 15% { box-shadow: inset 0 0 120px 10px color-mix(in oklab, var(--color-accent), transparent 55%); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-lamp::before, .lamp-lit { animation: none; }
+  .ask-sink, .ask-ripple { display: none; }
+  .ask-answer span, .ask-wait { animation: none; opacity: 1; }
+}
+
 /* ---------- a day, as a flight of stairs ---------- */
 .day { padding-bottom: 0; }
 .stairs { list-style: none; margin: 0; padding: 0; }
@@ -187,6 +240,7 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
 
 /* ---------- smaller screens ---------- */
 @media (max-width: 60rem) {
+  .nav-lamp-small { display: inline-flex; margin-inline-start: auto; }
   .nav nav { display: none; }
   .nav details { display: block; }
   .head-row, .job, .record-grid, .contact-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); }
@@ -202,6 +256,8 @@ h3 { font-size: var(--text-title); font-weight: 600; line-height: 1.2; }
   .film-row li:first-child strong { min-height: 0; }
 }
 @media (max-width: 40rem) {
+  /* On a phone the answer needs the room, and the year spells it above. */
+  .water:has(.ask:not(.is-idle)) > h2 { display: none; }
   .rim { bottom: 9.5rem; }
   .hours { left: var(--gutter); right: var(--gutter); bottom: var(--space-md); flex-flow: row wrap; align-items: center; justify-content: flex-start; }
   .hours legend { text-align: left; margin-bottom: var(--space-2xs); }
