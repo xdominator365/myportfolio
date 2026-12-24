@@ -9,7 +9,7 @@ const SUGGESTION = /\b(you should|you could|you can (add|try|make)|i suggest|sug
 // A real question stays a question, even when it uses a suggestion word ("Would you recommend
 // him?", "What did he improve at BDO?"), unless it plainly offers something ("Why not add…?").
 const ASKS = /\?\s*$|^\s*(what|how|who|whom|whose|when|where|which|why|would|will|does|did|do|is|are|was|were|has|have|had|can|could|should|tell me|explain|show me|describe|list)\b/i;
-const OFFERS = /\b(you should|you could|i suggest|i'd suggest|i would suggest|my (suggestion|advice|feedback|idea)|why not (add|try|make|put|show|use)|(can|could|would) you (please )?(add|make|fix|put|show|include)|(it )?would be (nice|good|great|better|cool) (if|to)|please add)\b/i;
+const OFFERS = /\b(you should|you could|i suggest|i'd suggest|i would suggest|my (suggestion|advice|feedback|idea)|why not (add|try|make|put|show|use)|(can|could|would) you (please )?(add|fix)|(it )?would be (nice|good|great|better|cool) if|please add)\b/i;
 
 /** "hello", "thanks", "suggestion", or null for an ordinary question. */
 export function kindOf(text) {

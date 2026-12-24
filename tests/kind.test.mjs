@@ -13,6 +13,12 @@ const cases = {
   "Can he add value to a fintech team?": null,
   "What is MyDhira?": null,
   "thanks, but what is MyDhira?": null,
+  "Can you show me his projects?": null,
+  "Could you show me his resume?": null,
+  "Can you include his certifications?": null,
+  "Can you make a summary of his work?": null,
+  "Who would be good to contact?": null,
+  "Can you show me day 126?": null,
   // Greetings, thanks and suggestions are still noticed.
   "hello": "hello",
   "Hi Harshit!": "hello",

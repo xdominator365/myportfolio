@@ -27,7 +27,7 @@ const used = () => {
 };
 const save = (n) => {
   try {
-    save(n);
+    sessionStorage.setItem("hy-chat-n", String(n));
   } catch {
     /* blocked: the cap then lasts for this page view only */
   }
@@ -130,7 +130,8 @@ export default function ChatWidget() {
     if (left <= 0) return;
     setInput("");
     setBusy(true);
-    const n = used() + 1;
+    // Counted from state, so the cap holds even when storage is blocked.
+    const n = SESSION_CAP - left + 1;
     save(n);
     setLeft(SESSION_CAP - n);
     if (n === 1) trackEvent("💬 Someone started chatting with your portfolio", question);
